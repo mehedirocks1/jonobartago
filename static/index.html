@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jonobarta Control Desk — Hyperlocal Publishing Platform</title>
+  <meta name="description" content="Jonobarta Editorial Control Desk — Manage articles, journalist applications, users and content for Bangladesh's hyperlocal news platform.">
+  <link rel="stylesheet" href="/css/admin.css">
+  <!-- CKEditor 5 Decoupled Document Editor -->
+  <link rel="stylesheet" href="https://cdn.ckeditor.com/ckeditor5/41.4.2/decoupled-document/ckeditor.css">
+  <!-- Document Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<!-- ============================================================
+  LOGIN SCREEN (shown before auth)
+============================================================ -->
+<div id="loginScreen" class="login-screen">
+  <div class="login-card">
+    <div class="login-brand">
+      <div class="login-brand-logo">J</div>
+      <span class="login-brand-name">Jonobarta</span>
+    </div>
+    <h1 class="login-title">Control Desk</h1>
+    <p class="login-sub">Sign in to access your editorial workspace</p>
+
+    <form id="loginForm">
+      <div class="form-group">
+        <label class="form-label" for="loginEmail">Email Address</label>
+        <input type="email" id="loginEmail" class="form-input" value="admin@example.com" placeholder="your@email.com" required autocomplete="username">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="loginPassword">Password</label>
+        <input type="password" id="loginPassword" class="form-input" value="admin123" placeholder="••••••••" required autocomplete="current-password">
+      </div>
+      <button type="submit" class="btn btn-primary btn-full btn-lg" id="loginSubmitBtn">
+        <span>Sign In</span>
+      </button>
+    </form>
+
+    <div class="divider"></div>
+    <p class="text-muted text-center mb-1">Quick access presets:</p>
+    <div class="login-presets">
+      <button class="login-preset-btn" onclick="loginPreset('admin@example.com','admin123')">⚙️ Admin</button>
+      <button class="login-preset-btn" onclick="loginPreset('thana.manager@jonobarta.com','manager123')">🏘️ Thana Manager</button>
+      <button class="login-preset-btn" onclick="loginPreset('district.manager@jonobarta.com','manager123')">🏙️ District Manager</button>
+      <button class="login-preset-btn" onclick="loginPreset('journalist@jonobarta.com','reporter123')">✍️ Journalist</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+  MAIN APP SHELL (shown after auth)
+============================================================ -->
+<div id="appShell" class="app-shell hidden">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-brand-logo">J</div>
+      <div>
+        <div class="sidebar-brand-name">Jonobarta</div>
+        <div class="sidebar-brand-sub">Editorial Desk</div>
+      </div>
+      <button class="sidebar-toggle" id="sidebarToggle" title="Collapse sidebar">◀</button>
+    </div>
+
+    <nav class="sidebar-nav" id="sidebarNav">
+      <!-- Universal -->
+      <div class="sidebar-section-label">Main</div>
+      <button class="sidebar-item active" data-panel="dashboard" onclick="navigate('dashboard')">
+        <span class="sidebar-item-icon">📊</span>
+        <span class="sidebar-item-text">Dashboard</span>
+      </button>
+
+      <!-- Journalist view -->
+      <div class="sidebar-section-label" id="navWriteSection">Write</div>
+      <button class="sidebar-item" data-panel="editor" onclick="navigate('editor')" id="navEditor">
+        <span class="sidebar-item-icon">✍️</span>
+        <span class="sidebar-item-text">Write Article</span>
+      </button>
+      <button class="sidebar-item" data-panel="myarticles" onclick="navigate('myarticles')" id="navMyArticles">
+        <span class="sidebar-item-icon">📄</span>
+        <span class="sidebar-item-text">My Articles</span>
+      </button>
+
+      <!-- Staff + Admin -->
+      <div class="sidebar-section-label" id="navEditorialSection">Editorial</div>
+      <button class="sidebar-item" data-panel="articledesk" onclick="navigate('articledesk')" id="navArticleDesk">
+        <span class="sidebar-item-icon">📰</span>
+        <span class="sidebar-item-text">Article Desk</span>
+        <span class="sidebar-badge" id="pendingBadge">0</span>
+      </button>
+      <button class="sidebar-item" data-panel="applications" onclick="navigate('applications')" id="navApplications">
+        <span class="sidebar-item-icon">📝</span>
+        <span class="sidebar-item-text">Applications</span>
+        <span class="sidebar-badge" id="appsBadge">0</span>
+      </button>
+
+      <!-- Admin only -->
+      <div class="sidebar-section-label" id="navAdminSection">Admin</div>
+      <button class="sidebar-item" data-panel="users" onclick="navigate('users')" id="navUsers">
+        <span class="sidebar-item-icon">👥</span>
+        <span class="sidebar-item-text">User Management</span>
+      </button>
+      <button class="sidebar-item" data-panel="taxonomy" onclick="navigate('taxonomy')" id="navTaxonomy">
+        <span class="sidebar-item-icon">🏷️</span>
+        <span class="sidebar-item-text">Categories & Locations</span>
+      </button>
+
+      <!-- Universal bottom -->
+      <div class="sidebar-section-label">More</div>
+      <button class="sidebar-item" data-panel="leaderboard" onclick="navigate('leaderboard')">
+        <span class="sidebar-item-icon">🏆</span>
+        <span class="sidebar-item-text">Leaderboard</span>
+      </button>
+      <button class="sidebar-item" data-panel="profile" onclick="navigate('profile')">
+        <span class="sidebar-item-icon">👤</span>
+        <span class="sidebar-item-text">My Profile</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="sidebar-avatar" id="sidebarAvatar">U</div>
+        <div class="sidebar-user-info">
+          <div class="sidebar-user-name" id="sidebarName">User</div>
+          <div class="sidebar-user-role" id="sidebarRole">Role</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <div class="main-content" id="mainContent">
+
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <button class="sidebar-toggle" id="mobileMenuBtn" style="display:none;" onclick="toggleMobileSidebar()">☰</button>
+      <div class="topbar-title" id="topbarTitle">Dashboard</div>
+      <div class="topbar-actions">
+        <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="Toggle theme">☀️</button>
+        <button class="btn btn-ghost btn-sm" onclick="handleLogout()">Logout</button>
+      </div>
+    </header>
+
+    <!-- PAGE CONTENT -->
+    <div class="page-content">
+
+      <!-- ================================================
+        1. DASHBOARD PANEL
+      ================================================ -->
+      <div id="panel-dashboard" class="panel active">
+        <div class="page-header">
+          <div class="page-header-left">
+            <h1>Dashboard</h1>
+            <p id="dashboardSubtitle">Welcome back. Here's what's happening in the newsroom.</p>
+          </div>
+          <div class="page-header-actions" id="dashboardAdminActions" style="display:none;">
+            <button class="btn btn-danger btn-sm" onclick="flushCache()">⚡ Flush Redis Cache</button>
+          </div>
+        </div>
+
+        <!-- Stat Cards -->
+        <div class="stats-grid" id="dashboardStats">
+          <div class="stat-card blue">
+            <div class="stat-card-icon">📰</div>
+            <div class="stat-card-label">Total Articles</div>
+            <div class="stat-card-value" id="statTotalArticles">—</div>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-card-icon">✅</div>
+            <div class="stat-card-label">Published</div>
+            <div class="stat-card-value" id="statPublished">—</div>
+          </div>
+          <div class="stat-card amber">
+            <div class="stat-card-icon">⏳</div>
+            <div class="stat-card-label">Pending Review</div>
+            <div class="stat-card-value" id="statPending">—</div>
+          </div>
+          <div class="stat-card purple" id="statUsersCard">
+            <div class="stat-card-icon">👥</div>
+            <div class="stat-card-label">Registered Users</div>
+            <div class="stat-card-value" id="statUsers">—</div>
+          </div>
+          <div class="stat-card teal">
+            <div class="stat-card-icon">🌟</div>
+            <div class="stat-card-label">Points Awarded</div>
+            <div class="stat-card-value" id="statPoints">—</div>
+          </div>
+          <div class="stat-card red" id="statAppsCard">
+            <div class="stat-card-icon">📝</div>
+            <div class="stat-card-label">Journalist Apps</div>
+            <div class="stat-card-value" id="statApps">—</div>
+          </div>
+        </div>
+
+        <div class="flex gap-3 flex-wrap">
+          <!-- Activity Feed -->
+          <div class="card flex-1" style="min-width: 300px;">
+            <div class="card-header">
+              <span class="card-title">🔔 Recent Activity</span>
+              <span class="badge badge-blue" id="cacheStatusBadge">Redis: LIVE</span>
+            </div>
+            <div id="activityFeed">
+              <div class="empty-state">
+                <div class="empty-state-icon">📭</div>
+                <h3>No recent activity</h3>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mini Leaderboard -->
+          <div class="card" style="width: 300px; flex-shrink: 0;">
+            <div class="card-header">
+              <span class="card-title">🏆 Top Journalists</span>
+              <button class="btn btn-ghost btn-sm" onclick="navigate('leaderboard')">View all</button>
+            </div>
+            <div id="miniLeaderboard"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================
+        2. WRITE ARTICLE / EDITOR PANEL
+      ================================================ -->
+      <div id="panel-editor" class="panel panel-editor-fullheight">
+
+        <!-- ── DOC META BAR (file bar like Google Docs) ── -->
+        <div class="doc-meta-bar">
+          <div class="doc-meta-left">
+            <div class="doc-brand-pill">
+              <span class="doc-brand-icon">J</span>
+              <span class="doc-brand-label">Jonobarta Writer</span>
+            </div>
+            <div class="doc-meta-sep"></div>
+            <select class="doc-meta-select" id="editorCategory">
+              <option value="">&#128193; Category&hellip;</option>
+            </select>
+            <select class="doc-meta-select" id="editorLocation">
+              <option value="">&#128205; Location (Thana)&hellip;</option>
+            </select>
+          </div>
+          <div class="doc-meta-center">
+            <div class="doc-autosave" id="autosaveIndicator" style="display:none;">
+              <span class="doc-autosave-dot"></span> All changes saved
+            </div>
+          </div>
+          <div class="doc-meta-right">
+            <span class="doc-wordcount-pill" id="docWordCountPill">0 words</span>
+            <button class="btn btn-ghost btn-sm" onclick="clearEditorDraft()" title="Clear draft">&#128465;</button>
+            <button class="btn btn-outline btn-sm" onclick="saveDraft()">&#128190; Save Draft</button>
+            <button class="btn btn-primary btn-sm" onclick="publishDraft()">&#128640; Submit</button>
+          </div>
+        </div>
+
+        <!-- ── CKEditor Toolbar (auto-injected here by CKEditor) ── -->
+        <div class="doc-cke-toolbar" id="ckeToolbarContainer"></div>
+
+        <!-- ── TITLE INPUT ── -->
+        <div class="doc-title-wrap">
+          <input type="text" class="doc-title-input" id="editorTitle"
+            placeholder="Article headline — write your story title here…"
+            maxlength="255" autocomplete="off">
+        </div>
+
+        <!-- ── DOCUMENT CANVAS ── -->
+        <div class="doc-canvas-wrap" id="docCanvasWrap">
+          <div class="doc-page" id="docPage">
+            <div id="editor-cke"></div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ================================================
+        3. MY ARTICLES PANEL
+      ================================================ -->
+      <div id="panel-myarticles" class="panel">
+        <div class="page-header">
+          <div class="page-header-left">
+            <h1>My Articles</h1>
+            <p>Track your submissions and their pipeline status.</p>
+          </div>
+          <div class="page-header-actions">
+            <button class="btn btn-primary" onclick="navigate('editor')">+ New Article</button>
+          </div>
+        </div>
+
+        <div class="filter-bar">
+          <button class="filter-chip active" data-filter="all" onclick="filterMyArticles('all',this)">All</button>
+          <button class="filter-chip" data-filter="draft" onclick="filterMyArticles('draft',this)">Drafts</button>
+          <button class="filter-chip" data-filter="pending_thana" onclick="filterMyArticles('pending_thana',this)">Pending Thana</button>
+          <button class="filter-chip" data-filter="pending_district" onclick="filterMyArticles('pending_district',this)">Pending District</button>
+          <button class="filter-chip" data-filter="published" onclick="filterMyArticles('published',this)">Published</button>
+          <button class="filter-chip" data-filter="rejected" onclick="filterMyArticles('rejected',this)">Rejected</button>
+        </div>
+
+        <div class="article-grid" id="myArticlesGrid">
+          <div class="empty-state">
+            <div class="empty-state-icon">📄</div>
+            <h3>No articles yet</h3>
+            <p>Click "New Article" to write your first story.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================
+        4. ARTICLE DESK (Staff Review Queue + Admin Posts)
+      ================================================ -->
+      <div id="panel-articledesk" class="panel">
+        <div class="page-header">
+          <div class="page-header-left">
+            <h1 id="articleDeskTitle">Article Desk</h1>
+            <p id="articleDeskSub">Review and manage articles in your jurisdiction.</p>
+          </div>
+          <div class="page-header-actions">
+            <div class="search-wrap">
+              <span class="search-icon">🔍</span>
+              <input type="text" class="search-input" id="articleSearch" placeholder="Search articles…" oninput="filterAdminArticlesBySearch()">
+            </div>
+            <button class="btn btn-primary btn-sm" id="adminDirectPostBtn" style="display:none;" onclick="navigate('editor')">+ Direct Post</button>
+          </div>
+        </div>
+
+        <!-- Tab bar -->
+        <div class="tab-bar" id="articleDeskTabs">
+          <button class="tab-btn active" data-tab="all" onclick="switchArticleTab('all',this)">All Posts</button>
+          <button class="tab-btn" data-tab="pending_thana" onclick="switchArticleTab('pending_thana',this)">⏳ Pending Thana</button>
+          <button class="tab-btn" data-tab="pending_district" onclick="switchArticleTab('pending_district',this)">🔵 Pending District</button>
+          <button class="tab-btn" data-tab="published" onclick="switchArticleTab('published',this)">✅ Published</button>
+          <button class="tab-btn" data-tab="draft" onclick="switchArticleTab('draft',this)">📋 Drafts</button>
+          <button class="tab-btn" data-tab="rejected" onclick="switchArticleTab('rejected',this)">❌ Rejected</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Article Title</th>
+                <th>Author</th>
+                <th>Location</th>
+                <th>Category</th>
+                <th>Status</th>
+                <th>Created</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="articleDeskBody">
+              <tr><td colspan="8" style="text-align:center; padding: 3rem; color: var(--text-muted);">Loading articles…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ================================================
+        5. JOURNALIST APPLICATIONS PIPELINE
+      ================================================ -->
+      <div id="panel-applications" class="panel">
+        <div class="page-header">
+          <div class="page-header-left">
+            <h1>Applications Pipeline</h1>
+            <p>Journalist recruitment applications — 4-stage approval hierarchy.</p>
+          </div>
+          <div class="page-header-actions">
+            <div class="search-wrap">
+              <span class="search-icon">🔍</span>
+              <input type="text" class="search-input" id="appsSearch" placeholder="Search applicants…" oninput="renderApplicationsPipeline()">
+            </div>
+          </div>
+        </div>
+
+        <!-- Pipeline Kanban -->
+        <div class="pipeline-wrap" id="applicationsPipeline">
+          <!-- Pending Thana -->
+          <div class="pipeline-col" id="col-pending_thana">
+            <div class="pipeline-col-header">
+              <div class="pipeline-col-dot" style="background: var(--amber);"></div>
+              <span class="pipeline-col-title">Pending Thana</span>
+              <span class="pipeline-col-count" id="count-pending_thana">0</span>
+            </div>
+            <div class="pipeline-col-body" id="apps-pending_thana"></div>
+          </div>
+          <!-- Pending District -->
+          <div class="pipeline-col" id="col-pending_district">
+            <div class="pipeline-col-header">
+              <div class="pipeline-col-dot" style="background: var(--blue);"></div>
+              <span class="pipeline-col-title">Pending District</span>
+              <span class="pipeline-col-count" id="count-pending_district">0</span>
+            </div>
+            <div class="pipeline-col-body" id="apps-pending_district"></div>
+          </div>
+          <!-- Pending Division -->
+          <div class="pipeline-col" id="col-pending_division">
+            <div class="pipeline-col-header">
+              <div class="pipeline-col-dot" style="background: var(--purple);"></div>
+              <span class="pipeline-col-title">Pending Division</span>
+              <span class="pipeline-col-count" id="count-pending_division">0</span>
+            </div>
+            <div class="pipeline-col-body" id="apps-pending_division"></div>
+          </div>
+          <!-- Pending Admin -->
+          <div class="pipeline-col" id="col-pending_admin">
+            <div class="pipeline-col-header">
+              <div class="pipeline-col-dot" style="background: var(--teal);"></div>
+              <span class="pipeline-col-title">Pending Admin</span>
+              <span class="pipeline-col-count" id="count-pending_admin">0</span>
+            </div>
+            <div class="pipeline-col-body" id="apps-pending_admin"></div>
+          </div>
+          <!-- Approved -->
+          <div class="pipeline-col" id="col-approved">
+            <div class="pipeline-col-header">
+              <div class="pipeline-col-dot" style="background: var(--green);"></div>
+              <span class="pipeline-col-title">✅ Approved</span>
+              <span class="pipeline-col-count" id="count-approved">0</span>
+            </div>
+            <div class="pipeline-col-body" id="apps-approved"></div>
+          </div>
+          <!-- Rejected -->
+          <div class="pipeline-col" id="col-rejected-apps">
+            <div class="pipeline-col-header">
+              <div class="pipeline-col-dot" style="background: var(--red);"></div>
+              <span class="pipeline-col-title">❌ Rejected</span>
+              <span class="pipeline-col-count" id="count-rejected-apps">0</span>
+            </div>
+            <div class="pipeline-col-body" id="apps-rejected"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================
+        6. USER MANAGEMENT PANEL
+      ================================================ -->
+      <div id="panel-users" class="panel">
+        <div class="page-header">
+          <div class="page-header-left">
+            <h1>User Management</h1>
+            <p>Full CRUD control for all system users.</p>
+          </div>
+          <div class="page-header-actions">
+            <div class="search-wrap">
+              <span class="search-icon">🔍</span>
+              <input type="text" class="search-input" id="usersSearch" placeholder="Search users…" oninput="renderUsersTable()">
+            </div>
+            <button class="btn btn-primary" onclick="openAddUserDrawer()">+ Add User</button>
+          </div>
+        </div>
+
+        <div class="filter-bar">
+          <button class="filter-chip active" data-filter="all" onclick="filterUsers('all',this)">All Roles</button>
+          <button class="filter-chip" data-filter="journalist" onclick="filterUsers('journalist',this)">Journalists</button>
+          <button class="filter-chip" data-filter="thana_manager" onclick="filterUsers('thana_manager',this)">Thana Mgr</button>
+          <button class="filter-chip" data-filter="district_manager" onclick="filterUsers('district_manager',this)">District Mgr</button>
+          <button class="filter-chip" data-filter="admin" onclick="filterUsers('admin',this)">Admin</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>User</th>
+                <th>Role</th>
+                <th>Location</th>
+                <th>Points</th>
+                <th>Status</th>
+                <th>Joined</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="usersTableBody">
+              <tr><td colspan="7" style="text-align:center; padding: 3rem; color: var(--text-muted);">Loading users…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ================================================
+        7. CATEGORIES & LOCATIONS TAXONOMY
+      ================================================ -->
+      <div id="panel-taxonomy" class="panel">
+        <div class="page-header">
+          <div class="page-header-left">
+            <h1>Categories & Locations</h1>
+            <p>Manage news taxonomy and administrative location hierarchy.</p>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.75rem;" id="taxonomyGrid">
+          <!-- CATEGORIES -->
+          <div>
+            <div class="flex-between mb-3">
+              <h2 style="font-family:'Outfit',sans-serif; font-size:1.1rem; font-weight:800; color:var(--text-heading);">🏷️ News Categories</h2>
+              <button class="btn btn-primary btn-sm" onclick="openCategoryModal()">+ Add Category</button>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Icon</th>
+                    <th>Category</th>
+                    <th>Slug</th>
+                    <th>Description</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="categoriesBody">
+                  <tr><td colspan="5" style="text-align:center; padding:2rem; color:var(--text-muted);">Loading…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- LOCATIONS -->
+          <div>
+            <div class="flex-between mb-3">
+              <h2 style="font-family:'Outfit',sans-serif; font-size:1.1rem; font-weight:800; color:var(--text-heading);">🗺️ Location Hierarchy</h2>
+              <button class="btn btn-primary btn-sm" onclick="openLocationModal()">+ Add Location</button>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Type</th>
+                    <th>Parent</th>
+                  </tr>
+                </thead>
+                <tbody id="locationsBody">
+                  <tr><td colspan="3" style="text-align:center; padding:2rem; color:var(--text-muted);">Loading…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================
+        8. LEADERBOARD PANEL
+      ================================================ -->
+      <div id="panel-leaderboard" class="panel">
+        <div class="page-header">
+          <div class="page-header-left">
+            <h1>Leaderboard</h1>
+            <p>Regional journalist rankings by gamification points.</p>
+          </div>
+          <div class="page-header-actions">
+            <span class="badge badge-green" id="leaderboardCacheBadge">Redis: LIVE</span>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 380px; gap: 1.75rem;">
+          <!-- Full leaderboard table -->
+          <div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Rank</th>
+                    <th>Journalist</th>
+                    <th>Location</th>
+                    <th>Points</th>
+                    <th>Progress</th>
+                  </tr>
+                </thead>
+                <tbody id="leaderboardTableBody">
+                  <tr><td colspan="5" style="text-align:center; padding: 3rem; color: var(--text-muted);">Loading…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Top 3 podium sidebar -->
+          <div>
+            <div class="card">
+              <div class="card-header">
+                <span class="card-title">🥇 Top 3 Podium</span>
+              </div>
+              <div id="leaderboardPodium"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================
+        9. PROFILE PANEL
+      ================================================ -->
+      <div id="panel-profile" class="panel">
+        <div class="profile-hero">
+          <div class="profile-avatar-lg" id="profileAvatarLg">U</div>
+          <div class="profile-hero-info">
+            <h2 id="profileName">User Name</h2>
+            <p id="profileEmail">user@email.com</p>
+            <div style="margin-top: 0.5rem; display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+              <span class="badge" id="profileRoleBadge">Journalist</span>
+              <span class="badge badge-gray" id="profileLocationBadge">—</span>
+            </div>
+          </div>
+          <div style="margin-left: auto; text-align: center; flex-shrink: 0;">
+            <div style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted);">Total Points</div>
+            <div style="font-family: 'Outfit', sans-serif; font-size: 3rem; font-weight: 900; color: var(--green); line-height: 1;" id="profilePoints">0</div>
+          </div>
+        </div>
+
+        <div class="stats-grid" style="grid-template-columns: repeat(4, 1fr);">
+          <div class="stat-card blue">
+            <div class="stat-card-label">Total Articles</div>
+            <div class="stat-card-value" id="profTotalArts">0</div>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-card-label">Published</div>
+            <div class="stat-card-value" id="profPublished">0</div>
+          </div>
+          <div class="stat-card amber">
+            <div class="stat-card-label">In Pipeline</div>
+            <div class="stat-card-value" id="profPending">0</div>
+          </div>
+          <div class="stat-card red">
+            <div class="stat-card-label">Rejected</div>
+            <div class="stat-card-value" id="profRejected">0</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">🌟 Points Ledger</span>
+          </div>
+          <div id="profileLedger">
+            <div class="empty-state">
+              <div class="empty-state-icon">🌟</div>
+              <h3>No transactions yet</h3>
+              <p>Points will appear here when your articles get published.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /page-content -->
+  </div><!-- /main-content -->
+</div><!-- /app-shell -->
+
+<!-- ============================================================
+  TOAST NOTIFICATIONS
+============================================================ -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ============================================================
+  MODAL: Article Full Preview
+============================================================ -->
+<div class="modal-backdrop" id="articlePreviewModal" onclick="closeModal('articlePreviewModal')">
+  <div class="modal modal-lg" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title" id="articlePreviewTitle">Article Title</div>
+        <div style="margin-top: 0.25rem; display: flex; gap: 0.5rem; flex-wrap: wrap;" id="articlePreviewMeta"></div>
+      </div>
+      <button class="modal-close" onclick="closeModal('articlePreviewModal')">✕</button>
+    </div>
+    <div class="modal-body" style="max-height: 65vh; overflow-y: auto;">
+      <div id="articlePreviewBody" style="line-height: 1.8; color: var(--text-secondary);"></div>
+    </div>
+    <div class="modal-footer" id="articlePreviewActions"></div>
+  </div>
+</div>
+
+<!-- ============================================================
+  MODAL: Add / Edit Category
+============================================================ -->
+<div class="modal-backdrop" id="categoryModal" onclick="closeModal('categoryModal')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <span class="modal-title">🏷️ Add New Category</span>
+      <button class="modal-close" onclick="closeModal('categoryModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="categoryForm" onsubmit="submitCategory(event)">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Category Name</label>
+            <input type="text" id="catName" class="form-input" placeholder="e.g. Science & Innovation" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Slug</label>
+            <input type="text" id="catSlug" class="form-input" placeholder="e.g. science" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Icon Emoji</label>
+            <input type="text" id="catIcon" class="form-input" value="📰">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Description</label>
+            <input type="text" id="catDesc" class="form-input" placeholder="Brief description…">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Create Category</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+  MODAL: Add Location
+============================================================ -->
+<div class="modal-backdrop" id="locationModal" onclick="closeModal('locationModal')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <span class="modal-title">🗺️ Add New Location</span>
+      <button class="modal-close" onclick="closeModal('locationModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="locationForm" onsubmit="submitLocation(event)">
+        <div class="form-group">
+          <label class="form-label">Location Name</label>
+          <input type="text" id="locName" class="form-input" placeholder="e.g. Mirpur / Sylhet" required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Type</label>
+            <select id="locType" class="form-select" required>
+              <option value="thana">Thana</option>
+              <option value="district">District</option>
+              <option value="division">Division</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Parent Location (Optional)</label>
+            <select id="locParent" class="form-select">
+              <option value="">No Parent</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Create Location</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+  MODAL: Reject Application (with reason)
+============================================================ -->
+<div class="modal-backdrop" id="rejectAppModal" onclick="closeModal('rejectAppModal')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <span class="modal-title">❌ Reject Application</span>
+      <button class="modal-close" onclick="closeModal('rejectAppModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="margin-bottom: 1rem; color: var(--text-secondary); font-size: 0.9rem;">
+        Rejecting <strong id="rejectAppName">this applicant</strong>. Please provide a reason.
+      </p>
+      <div class="form-group">
+        <label class="form-label">Rejection Reason</label>
+        <textarea id="rejectReason" class="form-textarea" rows="4" placeholder="Explain why this application is being rejected…" required></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('rejectAppModal')">Cancel</button>
+      <button class="btn btn-danger" onclick="confirmRejectApp()" id="confirmRejectBtn">Reject Application</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+  MODAL: Application Detail Drawer
+============================================================ -->
+<div class="drawer-backdrop" id="appDrawerBackdrop" onclick="closeDrawer()"></div>
+<div class="drawer" id="appDrawer">
+  <div class="drawer-header">
+    <span class="modal-title">📝 Application Detail</span>
+    <button class="modal-close" onclick="closeDrawer()">✕</button>
+  </div>
+  <div class="drawer-body" id="appDrawerBody">
+    <!-- Rendered by JS -->
+  </div>
+</div>
+
+<!-- ============================================================
+  DRAWER: Add User Form
+============================================================ -->
+<div class="drawer-backdrop" id="userDrawerBackdrop" onclick="closeUserDrawer()"></div>
+<div class="drawer" id="userDrawer">
+  <div class="drawer-header">
+    <span class="modal-title">➕ Add New User</span>
+    <button class="modal-close" onclick="closeUserDrawer()">✕</button>
+  </div>
+  <div class="drawer-body">
+    <form id="addUserForm" onsubmit="submitAddUser(event)">
+      <div class="form-group">
+        <label class="form-label">Full Name</label>
+        <input type="text" id="newUserName" class="form-input" placeholder="e.g. Tariq Islam" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input type="email" id="newUserEmail" class="form-input" placeholder="tariq@jonobarta.com" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input type="password" id="newUserPassword" class="form-input" placeholder="Set initial password…" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Role</label>
+        <select id="newUserRole" class="form-select" required>
+          <option value="journalist">Journalist</option>
+          <option value="thana_manager">Thana Manager</option>
+          <option value="district_manager">District Manager</option>
+          <option value="admin">Admin</option>
+          <option value="reader">Reader</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Assigned Location</label>
+        <select id="newUserLocation" class="form-select">
+          <option value="">No Location</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary btn-full btn-lg">Create Account</button>
+    </form>
+  </div>
+</div>
+
+<!-- ============================================================
+  MODAL: Reject Article
+============================================================ -->
+<div class="modal-backdrop" id="rejectArticleModal" onclick="closeModal('rejectArticleModal')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <span class="modal-title">❌ Reject Article</span>
+      <button class="modal-close" onclick="closeModal('rejectArticleModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Rejection Note</label>
+        <textarea id="rejectArticleNote" class="form-textarea" rows="3" placeholder="Reason for rejection…"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('rejectArticleModal')">Cancel</button>
+      <button class="btn btn-danger" onclick="confirmRejectArticle()" id="confirmRejectArticleBtn">Reject</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+  MOBILE SIDEBAR OVERLAY
+============================================================ -->
+<div id="mobileSidebarOverlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:190; backdrop-filter:blur(4px);" onclick="closeMobileSidebar()"></div>
+
+<!-- ============================================================
+  SCRIPTS
+============================================================ -->
+<script src="https://cdn.ckeditor.com/ckeditor5/41.4.2/decoupled-document/ckeditor.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>

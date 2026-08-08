@@ -1,0 +1,9 @@
+# Dependencies
+frontend/node_modules/
+node_modules/
+
+# Databases
+dump.rdb
+
+# Environment variables
+.env
