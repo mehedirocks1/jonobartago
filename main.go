@@ -92,6 +92,10 @@ func main() {
 	// Dynamic Article Workflow Sub-routes
 	mux.HandleFunc("/api/v1/articles/", func(w http.ResponseWriter, r *http.Request) {
 		path := r.URL.Path
+		if r.Method == http.MethodPut {
+			authMW(http.HandlerFunc(h.UpdateArticle)).ServeHTTP(w, r)
+			return
+		}
 		if r.Method == http.MethodDelete {
 			authMW(http.HandlerFunc(h.DeleteArticle)).ServeHTTP(w, r)
 			return
@@ -166,8 +170,9 @@ func main() {
 		}
 	})
 
-	// Upload Route
+	// Upload & Media Routes
 	mux.Handle("/api/v1/upload", authMW(http.HandlerFunc(h.UploadImage)))
+	mux.Handle("/api/v1/media", authMW(http.HandlerFunc(h.GetMediaAssets)))
 
 	// Web Admin Control Panel Dashboard UI & Uploads
 	uploadsFs := http.FileServer(http.Dir("./static/uploads"))
@@ -177,6 +182,11 @@ func main() {
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(r.URL.Path, "/api/") {
 			http.NotFound(w, r)
+			return
+		}
+		// Serve index.html for root /, /admin, or any Admin SPA route without file extensions
+		if r.URL.Path == "/" || r.URL.Path == "/admin" || r.URL.Path == "/admin/" || (!strings.Contains(r.URL.Path, ".") && !strings.HasPrefix(r.URL.Path, "/uploads")) {
+			http.ServeFile(w, r, "./static/index.html")
 			return
 		}
 		fs.ServeHTTP(w, r)

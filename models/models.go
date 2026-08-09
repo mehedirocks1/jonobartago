@@ -26,10 +26,13 @@ type ArticleStatus string
 
 const (
 	StatusDraft           ArticleStatus = "draft"
+	StatusInProgress      ArticleStatus = "in_progress"
+	StatusSubmitted       ArticleStatus = "submitted"
 	StatusPendingThana    ArticleStatus = "pending_thana"
 	StatusPendingDistrict ArticleStatus = "pending_district"
 	StatusPublished       ArticleStatus = "published"
 	StatusRejected        ArticleStatus = "rejected"
+	StatusArchived        ArticleStatus = "archived"
 )
 
 type Location struct {
@@ -53,18 +56,25 @@ type User struct {
 }
 
 type Article struct {
-	ID           int           `json:"id"`
-	Title        string        `json:"title"`
-	Content      string        `json:"content"`
-	Status       ArticleStatus `json:"status"`
-	AuthorID     int           `json:"author_id"`
-	AuthorName   string        `json:"author_name,omitempty"`
-	LocationID   int           `json:"location_id"`
-	LocationName string        `json:"location_name,omitempty"`
-	CategoryID   *int          `json:"category_id,omitempty"`
-	CategoryName string        `json:"category_name,omitempty"`
-	CreatedAt    time.Time     `json:"created_at"`
-	UpdatedAt    time.Time     `json:"updated_at"`
+	ID             int           `json:"id"`
+	Title          string        `json:"title"`
+	Headline       string        `json:"headline"`
+	SubHeadline    string        `json:"sub_headline"`
+	Content        string        `json:"content"`
+	Status         ArticleStatus `json:"status"`
+	AuthorID       int           `json:"author_id"`
+	AuthorName     string        `json:"author_name,omitempty"`
+	LocationID     int           `json:"location_id"`
+	LocationName   string        `json:"location_name,omitempty"`
+	CategoryID     *int          `json:"category_id,omitempty"`
+	CategoryName   string        `json:"category_name,omitempty"`
+	SeoTitle       string        `json:"seo_title"`
+	SeoDescription string        `json:"seo_description"`
+	Slug           string        `json:"slug"`
+	ThumbnailUrl   string        `json:"thumbnail_url"`
+	Tags           []string      `json:"tags"`
+	CreatedAt      time.Time     `json:"created_at"`
+	UpdatedAt      time.Time     `json:"updated_at"`
 }
 
 type ApprovalLog struct {
@@ -116,13 +126,39 @@ type AuthResponse struct {
 }
 
 type CreateArticleRequest struct {
-	Title      string `json:"title"`
-	Content    string `json:"content"`
-	LocationID int    `json:"location_id"`
-	CategoryID *int   `json:"category_id"`
+	Title          string   `json:"title"`
+	Headline       string   `json:"headline"`
+	SubHeadline    string   `json:"sub_headline"`
+	Content        string   `json:"content"`
+	LocationID     int      `json:"location_id"`
+	CategoryID     *int     `json:"category_id"`
+	SeoTitle       string   `json:"seo_title"`
+	SeoDescription string   `json:"seo_description"`
+	ThumbnailUrl   string   `json:"thumbnail_url"`
+	Tags           []string `json:"tags"`
+}
+
+type UpdateArticleRequest struct {
+	Title          string   `json:"title"`
+	Headline       string   `json:"headline"`
+	SubHeadline    string   `json:"sub_headline"`
+	Content        string   `json:"content"`
+	CategoryID     *int     `json:"category_id"`
+	SeoTitle       string   `json:"seo_title"`
+	SeoDescription string   `json:"seo_description"`
+	ThumbnailUrl   string   `json:"thumbnail_url"`
+	Tags           []string `json:"tags"`
 }
 
 type ApprovalRequest struct {
 	Note string `json:"note"`
 }
 
+type EditorMediaFile struct {
+	Url string `json:"url"`
+}
+
+type EditorMediaResponse struct {
+	Success int             `json:"success"`
+	File    EditorMediaFile `json:"file"`
+}

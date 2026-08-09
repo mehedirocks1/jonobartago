@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"strings"
 	"time"
 
 	"jonobarta/database"
@@ -27,7 +28,21 @@ func NewArticleService(artRepo *repository.ArticleRepository, userRepo *reposito
 
 func (s *ArticleService) CreateArticle(a *models.Article) error {
 	a.Status = models.StatusDraft
+	if a.Slug == "" && a.Headline != "" {
+		a.Slug = strings.ToLower(strings.ReplaceAll(a.Headline, " ", "-"))
+	} else if a.Slug == "" && a.Title != "" {
+		a.Slug = strings.ToLower(strings.ReplaceAll(a.Title, " ", "-"))
+	}
 	return s.artRepo.Create(a)
+}
+
+func (s *ArticleService) UpdateArticle(a *models.Article) error {
+	if a.Slug == "" && a.Headline != "" {
+		a.Slug = strings.ToLower(strings.ReplaceAll(a.Headline, " ", "-"))
+	} else if a.Slug == "" && a.Title != "" {
+		a.Slug = strings.ToLower(strings.ReplaceAll(a.Title, " ", "-"))
+	}
+	return s.artRepo.Update(a)
 }
 
 func (s *ArticleService) SubmitDraft(articleID int, user *models.User) (*models.Article, error) {
@@ -44,7 +59,7 @@ func (s *ArticleService) SubmitDraft(articleID int, user *models.User) (*models.
 		return nil, fmt.Errorf("article is not in draft status (current: %s)", art.Status)
 	}
 
-	tx, err := s.artRepo.UpdateStatusWithAudit(articleID, user.ID, models.StatusDraft, models.StatusPendingThana, "Submitted to Thana Manager")
+	tx, err := s.artRepo.UpdateStatusWithAudit(articleID, user.ID, models.StatusDraft, models.StatusSubmitted, "Submitted for Review")
 	if err != nil {
 		return nil, err
 	}

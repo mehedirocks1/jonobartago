@@ -2,6 +2,7 @@ package repository
 
 import (
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"time"
 
@@ -17,19 +18,55 @@ func NewArticleRepository(db *sql.DB) *ArticleRepository {
 }
 
 func (r *ArticleRepository) Create(a *models.Article) error {
+	tagsJSON, _ := json.Marshal(a.Tags)
+	if tagsJSON == nil {
+		tagsJSON = []byte("[]")
+	}
+
 	query := `
-		INSERT INTO articles (title, content, status, author_id, location_id, category_id, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, NOW(), NOW())
+		INSERT INTO articles (title, headline, sub_headline, content, status, author_id, location_id, category_id, seo_title, seo_description, slug, thumbnail_url, tags, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, NOW(), NOW())
 		RETURNING id, created_at, updated_at
 	`
-	return r.db.QueryRow(query, a.Title, a.Content, a.Status, a.AuthorID, a.LocationID, a.CategoryID).
+	return r.db.QueryRow(query, a.Title, a.Headline, a.SubHeadline, a.Content, a.Status, a.AuthorID, a.LocationID, a.CategoryID, a.SeoTitle, a.SeoDescription, a.Slug, a.ThumbnailUrl, tagsJSON).
 		Scan(&a.ID, &a.CreatedAt, &a.UpdatedAt)
+}
+
+func (r *ArticleRepository) Update(a *models.Article) error {
+	tagsJSON, _ := json.Marshal(a.Tags)
+	if tagsJSON == nil {
+		tagsJSON = []byte("[]")
+	}
+
+	query := `
+		UPDATE articles SET title=$1, headline=$2, sub_headline=$3, content=$4, category_id=$5, seo_title=$6, seo_description=$7, slug=$8, thumbnail_url=$9, tags=$10, updated_at=NOW()
+		WHERE id=$11
+	`
+	_, err := r.db.Exec(query, a.Title, a.Headline, a.SubHeadline, a.Content, a.CategoryID, a.SeoTitle, a.SeoDescription, a.Slug, a.ThumbnailUrl, tagsJSON, a.ID)
+	return err
+}
+
+func scanArticle(scanFn func(dest ...interface{}) error, a *models.Article) error {
+	var tagsJSON []byte
+	err := scanFn(&a.ID, &a.Title, &a.Headline, &a.SubHeadline, &a.Content, &a.Status, &a.AuthorID, &a.AuthorName,
+		&a.LocationID, &a.LocationName, &a.CategoryID, &a.CategoryName, &a.SeoTitle, &a.SeoDescription, &a.Slug, &a.ThumbnailUrl, &tagsJSON, &a.CreatedAt, &a.UpdatedAt)
+	if err != nil {
+		return err
+	}
+	if len(tagsJSON) > 0 {
+		_ = json.Unmarshal(tagsJSON, &a.Tags)
+	}
+	if a.Tags == nil {
+		a.Tags = []string{}
+	}
+	return nil
 }
 
 func (r *ArticleRepository) GetByID(id int) (*models.Article, error) {
 	query := `
-		SELECT a.id, a.title, a.content, a.status, a.author_id, u.name as author_name,
+		SELECT a.id, a.title, a.headline, a.sub_headline, a.content, a.status, a.author_id, u.name as author_name,
 		       a.location_id, l.name as location_name, a.category_id, COALESCE(c.name, '') as category_name,
+			   a.seo_title, a.seo_description, a.slug, a.thumbnail_url, a.tags,
 		       a.created_at, a.updated_at
 		FROM articles a
 		JOIN users u ON a.author_id = u.id
@@ -38,9 +75,7 @@ func (r *ArticleRepository) GetByID(id int) (*models.Article, error) {
 		WHERE a.id = $1
 	`
 	var a models.Article
-	err := r.db.QueryRow(query, id).
-		Scan(&a.ID, &a.Title, &a.Content, &a.Status, &a.AuthorID, &a.AuthorName,
-			&a.LocationID, &a.LocationName, &a.CategoryID, &a.CategoryName, &a.CreatedAt, &a.UpdatedAt)
+	err := scanArticle(r.db.QueryRow(query, id).Scan, &a)
 	if err != nil {
 		if err == sql.ErrNoRows {
 			return nil, nil
@@ -52,8 +87,9 @@ func (r *ArticleRepository) GetByID(id int) (*models.Article, error) {
 
 func (r *ArticleRepository) GetPublished(limit, offset int) ([]models.Article, error) {
 	query := `
-		SELECT a.id, a.title, a.content, a.status, a.author_id, u.name as author_name,
+		SELECT a.id, a.title, a.headline, a.sub_headline, a.content, a.status, a.author_id, u.name as author_name,
 		       a.location_id, l.name as location_name, a.category_id, COALESCE(c.name, '') as category_name,
+			   a.seo_title, a.seo_description, a.slug, a.thumbnail_url, a.tags,
 		       a.created_at, a.updated_at
 		FROM articles a
 		JOIN users u ON a.author_id = u.id
@@ -72,8 +108,7 @@ func (r *ArticleRepository) GetPublished(limit, offset int) ([]models.Article, e
 	var articles []models.Article
 	for rows.Next() {
 		var a models.Article
-		if err := rows.Scan(&a.ID, &a.Title, &a.Content, &a.Status, &a.AuthorID, &a.AuthorName,
-			&a.LocationID, &a.LocationName, &a.CategoryID, &a.CategoryName, &a.CreatedAt, &a.UpdatedAt); err != nil {
+		if err := scanArticle(rows.Scan, &a); err != nil {
 			return nil, err
 		}
 		articles = append(articles, a)
@@ -85,37 +120,31 @@ func (r *ArticleRepository) GetPendingForManager(role models.UserRole, locationI
 	var query string
 	var args []interface{}
 
+	baseSelect := `SELECT a.id, a.title, a.headline, a.sub_headline, a.content, a.status, a.author_id, u.name as author_name,
+		       a.location_id, l.name as location_name, a.category_id, COALESCE(c.name, '') as category_name,
+			   a.seo_title, a.seo_description, a.slug, a.thumbnail_url, a.tags,
+		       a.created_at, a.updated_at
+		FROM articles a
+		JOIN users u ON a.author_id = u.id
+		JOIN locations l ON a.location_id = l.id
+		LEFT JOIN categories c ON a.category_id = c.id `
+
 	if role == models.RoleThanaManager {
-		query = `
-			SELECT a.id, a.title, a.content, a.status, a.author_id, u.name as author_name,
-			       a.location_id, l.name as location_name, a.created_at, a.updated_at
-			FROM articles a
-			JOIN users u ON a.author_id = u.id
-			JOIN locations l ON a.location_id = l.id
+		query = baseSelect + `
 			WHERE a.status = 'pending_thana' AND a.location_id = $1
 			ORDER BY a.created_at ASC
 		`
 		args = append(args, locationID)
 	} else if role == models.RoleDistrictManager {
-		query = `
-			SELECT a.id, a.title, a.content, a.status, a.author_id, u.name as author_name,
-			       a.location_id, l.name as location_name, a.created_at, a.updated_at
-			FROM articles a
-			JOIN users u ON a.author_id = u.id
-			JOIN locations l ON a.location_id = l.id
+		query = baseSelect + `
 			WHERE a.status = 'pending_district'
 			  AND (a.location_id = $1 OR a.location_id IN (SELECT id FROM locations WHERE parent_id = $1))
 			ORDER BY a.created_at ASC
 		`
 		args = append(args, locationID)
 	} else if role == models.RoleAdmin {
-		query = `
-			SELECT a.id, a.title, a.content, a.status, a.author_id, u.name as author_name,
-			       a.location_id, l.name as location_name, a.created_at, a.updated_at
-			FROM articles a
-			JOIN users u ON a.author_id = u.id
-			JOIN locations l ON a.location_id = l.id
-			WHERE a.status IN ('pending_thana', 'pending_district')
+		query = baseSelect + `
+			WHERE a.status IN ('pending_thana', 'pending_district', 'submitted')
 			ORDER BY a.created_at ASC
 		`
 	} else {
@@ -131,8 +160,7 @@ func (r *ArticleRepository) GetPendingForManager(role models.UserRole, locationI
 	var articles []models.Article
 	for rows.Next() {
 		var a models.Article
-		if err := rows.Scan(&a.ID, &a.Title, &a.Content, &a.Status, &a.AuthorID, &a.AuthorName,
-			&a.LocationID, &a.LocationName, &a.CreatedAt, &a.UpdatedAt); err != nil {
+		if err := scanArticle(rows.Scan, &a); err != nil {
 			return nil, err
 		}
 		articles = append(articles, a)
@@ -203,11 +231,14 @@ func (r *ArticleRepository) GetAuditLogs(articleID int) ([]models.ApprovalLog, e
 
 func (r *ArticleRepository) GetByAuthorID(authorID int) ([]models.Article, error) {
 	query := `
-		SELECT a.id, a.title, a.content, a.status, a.author_id, u.name as author_name,
-		       a.location_id, l.name as location_name, a.created_at, a.updated_at
+		SELECT a.id, a.title, a.headline, a.sub_headline, a.content, a.status, a.author_id, u.name as author_name,
+		       a.location_id, l.name as location_name, a.category_id, COALESCE(c.name, '') as category_name,
+			   a.seo_title, a.seo_description, a.slug, a.thumbnail_url, a.tags,
+		       a.created_at, a.updated_at
 		FROM articles a
 		JOIN users u ON a.author_id = u.id
 		JOIN locations l ON a.location_id = l.id
+		LEFT JOIN categories c ON a.category_id = c.id
 		WHERE a.author_id = $1
 		ORDER BY a.updated_at DESC
 	`
@@ -220,8 +251,7 @@ func (r *ArticleRepository) GetByAuthorID(authorID int) ([]models.Article, error
 	var articles []models.Article
 	for rows.Next() {
 		var a models.Article
-		if err := rows.Scan(&a.ID, &a.Title, &a.Content, &a.Status, &a.AuthorID, &a.AuthorName,
-			&a.LocationID, &a.LocationName, &a.CreatedAt, &a.UpdatedAt); err != nil {
+		if err := scanArticle(rows.Scan, &a); err != nil {
 			return nil, err
 		}
 		articles = append(articles, a)
@@ -231,8 +261,9 @@ func (r *ArticleRepository) GetByAuthorID(authorID int) ([]models.Article, error
 
 func (r *ArticleRepository) GetAllForAdmin() ([]models.Article, error) {
 	query := `
-		SELECT a.id, a.title, a.content, a.status, a.author_id, u.name as author_name,
+		SELECT a.id, a.title, a.headline, a.sub_headline, a.content, a.status, a.author_id, u.name as author_name,
 		       a.location_id, l.name as location_name, a.category_id, COALESCE(c.name, '') as category_name,
+			   a.seo_title, a.seo_description, a.slug, a.thumbnail_url, a.tags,
 		       a.created_at, a.updated_at
 		FROM articles a
 		JOIN users u ON a.author_id = u.id
@@ -249,8 +280,7 @@ func (r *ArticleRepository) GetAllForAdmin() ([]models.Article, error) {
 	var articles []models.Article
 	for rows.Next() {
 		var a models.Article
-		if err := rows.Scan(&a.ID, &a.Title, &a.Content, &a.Status, &a.AuthorID, &a.AuthorName,
-			&a.LocationID, &a.LocationName, &a.CategoryID, &a.CategoryName, &a.CreatedAt, &a.UpdatedAt); err != nil {
+		if err := scanArticle(rows.Scan, &a); err != nil {
 			return nil, err
 		}
 		articles = append(articles, a)
@@ -262,5 +292,3 @@ func (r *ArticleRepository) Delete(id int) error {
 	_, err := r.db.Exec("DELETE FROM articles WHERE id = $1", id)
 	return err
 }
-
-

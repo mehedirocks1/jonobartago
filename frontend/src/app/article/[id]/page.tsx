@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { fetchArticleById, fetchPublishedArticles, getArticleImage, relTime, fmtDate } from '@/lib/api';
+import { fetchArticleById, fetchPublishedArticles, getArticleImage, formatArticleContent, relTime, fmtDate } from '@/lib/api';
 import { notFound } from 'next/navigation';
 
 export default async function ArticleDetailPage({ params }: { params: { id: string } }) {
@@ -222,15 +222,15 @@ export default async function ArticleDetailPage({ params }: { params: { id: stri
 
         {/* Hero Image */}
         <img
-          src={getArticleImage(article.id)}
+          src={getArticleImage(article.id, article.thumbnail_url)}
           alt={article.title}
           style={{ width: '100%', height: 'auto', marginBottom: '2rem', borderRadius: '8px' }}
         />
 
-        {/* Article Content — rendered with full rich-text CSS */}
+        {/* Article Content — rendered with full rich-text CSS and absolute image URLs */}
         <div
           className="article-body"
-          dangerouslySetInnerHTML={{ __html: article.content || '<p>কোনো তথ্য পাওয়া যায়নি।</p>' }}
+          dangerouslySetInnerHTML={{ __html: formatArticleContent(article.content) }}
         />
 
         {/* Bottom Ad Space */}
@@ -245,7 +245,7 @@ export default async function ArticleDetailPage({ params }: { params: { id: stri
             <div className="layout-4col-eq">
               {related.map(item => (
                 <div key={item.id} className="card-standard">
-                  <img src={getArticleImage(item.id)} alt={item.title} className="card-standard-img" />
+                  <img src={getArticleImage(item.id, item.thumbnail_url)} alt={item.title} className="card-standard-img" />
                   <Link href={`/article/${item.id}`} className="card-standard-title" style={{ fontSize: '1.1rem' }}>
                     {item.title}
                   </Link>

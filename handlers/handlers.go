@@ -170,17 +170,30 @@ func (h *APIHandler) CreateArticle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if req.Title == "" || req.Content == "" || req.LocationID == 0 {
-		respondError(w, http.StatusBadRequest, "Title, content, and location_id are required")
+	if req.LocationID == 0 && user.LocationID != nil {
+		req.LocationID = *user.LocationID
+	}
+	if req.LocationID == 0 {
+		req.LocationID = 1 // Default to National / Dhaka Location ID
+	}
+
+	if req.Title == "" || req.Content == "" {
+		respondError(w, http.StatusBadRequest, "Title and content are required")
 		return
 	}
 
 	article := &models.Article{
-		Title:      req.Title,
-		Content:    req.Content,
-		AuthorID:   user.ID,
-		LocationID: req.LocationID,
-		CategoryID: req.CategoryID,
+		Title:          req.Title,
+		Headline:       req.Headline,
+		SubHeadline:    req.SubHeadline,
+		Content:        req.Content,
+		AuthorID:       user.ID,
+		LocationID:     req.LocationID,
+		CategoryID:     req.CategoryID,
+		SeoTitle:       req.SeoTitle,
+		SeoDescription: req.SeoDescription,
+		ThumbnailUrl:   req.ThumbnailUrl,
+		Tags:           req.Tags,
 	}
 
 	if err := h.artService.CreateArticle(article); err != nil {
@@ -189,6 +202,114 @@ func (h *APIHandler) CreateArticle(w http.ResponseWriter, r *http.Request) {
 	}
 
 	respondJSON(w, http.StatusCreated, article)
+}
+
+func (h *APIHandler) UpdateArticle(w http.ResponseWriter, r *http.Request) {
+	parts := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
+	if len(parts) < 4 {
+		respondError(w, http.StatusBadRequest, "Invalid article ID")
+		return
+	}
+	id, err := strconv.Atoi(parts[len(parts)-1])
+	if err != nil {
+		respondError(w, http.StatusBadRequest, "Invalid article ID format")
+		return
+	}
+
+	var req models.CreateArticleRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		respondError(w, http.StatusBadRequest, "Invalid request body: "+err.Error())
+		return
+	}
+
+	existing, err := h.artService.GetArticleByID(id)
+	if err != nil || existing == nil {
+		respondError(w, http.StatusNotFound, "Article not found")
+		return
+	}
+
+	if req.Title != "" {
+		existing.Title = req.Title
+	}
+	if req.Headline != "" {
+		existing.Headline = req.Headline
+	}
+	if req.SubHeadline != "" {
+		existing.SubHeadline = req.SubHeadline
+	}
+	if req.Content != "" {
+		existing.Content = req.Content
+	}
+	if req.CategoryID != nil {
+		existing.CategoryID = req.CategoryID
+	}
+	if req.LocationID != 0 {
+		existing.LocationID = req.LocationID
+	}
+	if req.SeoTitle != "" {
+		existing.SeoTitle = req.SeoTitle
+	}
+	if req.SeoDescription != "" {
+		existing.SeoDescription = req.SeoDescription
+	}
+	if req.ThumbnailUrl != "" {
+		existing.ThumbnailUrl = req.ThumbnailUrl
+	}
+	if len(req.Tags) > 0 {
+		existing.Tags = req.Tags
+	}
+
+	if err := h.artService.UpdateArticle(existing); err != nil {
+		respondError(w, http.StatusInternalServerError, "Failed to update article: "+err.Error())
+		return
+	}
+
+	respondJSON(w, http.StatusOK, existing)
+}
+
+func (h *APIHandler) UploadFile(w http.ResponseWriter, r *http.Request) {
+	err := r.ParseMultipartForm(10 << 20) // 10 MB limit
+	if err != nil {
+		respondError(w, http.StatusBadRequest, "File size too large (max 10MB)")
+		return
+	}
+
+	file, header, err := r.FormFile("photo")
+	if err != nil {
+		file, header, err = r.FormFile("file")
+	}
+	if err != nil {
+		respondError(w, http.StatusBadRequest, "No file uploaded")
+		return
+	}
+	defer file.Close()
+
+	os.MkdirAll("./static/uploads", 0755)
+
+	ext := filepath.Ext(header.Filename)
+	if ext == "" {
+		ext = ".png"
+	}
+	filename := fmt.Sprintf("upload_%d%s", time.Now().UnixNano(), ext)
+	dstPath := filepath.Join("./static/uploads", filename)
+
+	dst, err := os.Create(dstPath)
+	if err != nil {
+		respondError(w, http.StatusInternalServerError, "Failed to create destination file")
+		return
+	}
+	defer dst.Close()
+
+	if _, err := io.Copy(dst, file); err != nil {
+		respondError(w, http.StatusInternalServerError, "Failed to save file")
+		return
+	}
+
+	url := "/uploads/" + filename
+	respondJSON(w, http.StatusOK, map[string]interface{}{
+		"url":  url,
+		"file": map[string]string{"url": url},
+	})
 }
 
 func (h *APIHandler) GetArticles(w http.ResponseWriter, r *http.Request) {
@@ -463,7 +584,7 @@ func (h *APIHandler) GetUserProfile(w http.ResponseWriter, r *http.Request) {
 	for _, a := range articles {
 		if a.Status == models.StatusPublished {
 			publishedCount++
-		} else if a.Status == models.StatusPendingThana || a.Status == models.StatusPendingDistrict {
+		} else if a.Status == models.StatusPendingThana || a.Status == models.StatusPendingDistrict || a.Status == models.StatusSubmitted || a.Status == models.StatusInProgress {
 			pendingCount++
 		}
 	}
@@ -800,10 +921,57 @@ func (h *APIHandler) UploadImage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	fileURL := "/uploads/" + filename
-	respondJSON(w, http.StatusOK, map[string]string{
-		"url":      fileURL,
-		"filename": filename,
+	respondJSON(w, http.StatusOK, models.EditorMediaResponse{
+		Success: 1,
+		File: models.EditorMediaFile{
+			Url: fileURL,
+		},
 	})
+}
+
+// Digital Asset Manager Media Handler
+func (h *APIHandler) GetMediaAssets(w http.ResponseWriter, r *http.Request) {
+	files, err := os.ReadDir("./static/uploads")
+	if err != nil {
+		respondJSON(w, http.StatusOK, []interface{}{})
+		return
+	}
+
+	type MediaItem struct {
+		Name string `json:"name"`
+		Type string `json:"type"`
+		Size string `json:"size"`
+		Date string `json:"date"`
+		URL  string `json:"url"`
+	}
+
+	var items []MediaItem
+	for _, f := range files {
+		if f.IsDir() {
+			continue
+		}
+		info, err := f.Info()
+		if err != nil {
+			continue
+		}
+		ext := strings.ToLower(filepath.Ext(f.Name()))
+		mediaType := "document"
+		if ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".gif" || ext == ".webp" || ext == ".svg" {
+			mediaType = "image"
+		}
+		sizeKB := fmt.Sprintf("%.1f KB", float64(info.Size())/1024.0)
+		if info.Size() > 1024*1024 {
+			sizeKB = fmt.Sprintf("%.1f MB", float64(info.Size())/(1024.0*1024.0))
+		}
+		items = append(items, MediaItem{
+			Name: f.Name(),
+			Type: mediaType,
+			Size: sizeKB,
+			Date: info.ModTime().Format("2006-01-02"),
+			URL:  "/uploads/" + f.Name(),
+		})
+	}
+	respondJSON(w, http.StatusOK, items)
 }
 
 // Journalist Application Handlers

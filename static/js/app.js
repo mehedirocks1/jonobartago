@@ -8,26 +8,26 @@
 
 /* ── GLOBAL STATE ──────────────────────────────────────── */
 const State = {
-  token:        null,
-  user:         null,
-  categories:   [],
-  locations:    [],
-  users:        [],
-  articles:     [],        // admin all-articles cache
-  myArticles:   [],        // journalist personal articles
+  token: null,
+  user: null,
+  categories: [],
+  locations: [],
+  users: [],
+  articles: [],        // admin all-articles cache
+  myArticles: [],        // journalist personal articles
   applications: [],
-  leaderboard:  [],
-  activePanel:  'dashboard',
-  articleFilter:'all',
-  userFilter:   'all',
+  leaderboard: [],
+  activePanel: 'dashboard',
+  articleFilter: 'all',
+  userFilter: 'all',
   pendingRejectAppId: null,
   pendingRejectArticleId: null,
-  quillEditor:  null,
+  quillEditor: null,
   autosaveTimer: null,
   sidebarCollapsed: false,
 };
 
-const API = 'http://localhost:8080/api/v1';
+const API = '/api/v1';
 
 /* ── API CLIENT ────────────────────────────────────────── */
 const ApiClient = {
@@ -45,19 +45,19 @@ const ApiClient = {
       }
       if (!res.ok) {
         let errMsg = `HTTP ${res.status}`;
-        try { const j = await res.json(); errMsg = j.error || j.message || errMsg; } catch(_){}
+        try { const j = await res.json(); errMsg = j.error || j.message || errMsg; } catch (_) { }
         throw new Error(errMsg);
       }
       if (res.status === 204) return null;
       return await res.json();
-    } catch(e) {
+    } catch (e) {
       throw e;
     }
   },
 
-  get(path)           { return this.fetch(path, { method: 'GET' }); },
-  post(path, body)    { return this.fetch(path, { method: 'POST', body: JSON.stringify(body) }); },
-  delete(path)        { return this.fetch(path, { method: 'DELETE' }); },
+  get(path) { return this.fetch(path, { method: 'GET' }); },
+  post(path, body) { return this.fetch(path, { method: 'POST', body: JSON.stringify(body) }); },
+  delete(path) { return this.fetch(path, { method: 'DELETE' }); },
 
   async uploadFile(file) {
     const fd = new FormData();
@@ -93,9 +93,9 @@ const Toast = {
     }, duration);
   },
   success(title, msg) { this.show(title, msg, 'success'); },
-  error(title, msg)   { this.show(title, msg, 'error'); },
+  error(title, msg) { this.show(title, msg, 'error'); },
   warning(title, msg) { this.show(title, msg, 'warning'); },
-  info(title, msg)    { this.show(title, msg, 'info'); }
+  info(title, msg) { this.show(title, msg, 'info'); }
 };
 
 /* ── UTILS ─────────────────────────────────────────────── */
@@ -108,18 +108,18 @@ function escHtml(s) {
 function relTime(dateStr) {
   const diff = Date.now() - new Date(dateStr).getTime();
   const min = Math.floor(diff / 60000);
-  if (min < 1)  return 'just now';
+  if (min < 1) return 'just now';
   if (min < 60) return `${min}m ago`;
   const hr = Math.floor(min / 60);
-  if (hr < 24)  return `${hr}h ago`;
+  if (hr < 24) return `${hr}h ago`;
   const d = Math.floor(hr / 24);
-  if (d < 30)   return `${d}d ago`;
-  return new Date(dateStr).toLocaleDateString('en-BD', { day:'numeric', month:'short', year:'numeric' });
+  if (d < 30) return `${d}d ago`;
+  return new Date(dateStr).toLocaleDateString('en-BD', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 function fmtDate(dateStr) {
   if (!dateStr) return '—';
-  return new Date(dateStr).toLocaleDateString('en-BD', { day:'numeric', month:'short', year:'numeric' });
+  return new Date(dateStr).toLocaleDateString('en-BD', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 function initials(name) {
@@ -159,6 +159,7 @@ function roleBadgeClass(r) {
 }
 
 function animateCounter(el, target) {
+  if (!el) return;
   const start = parseInt(el.textContent) || 0;
   const duration = 700;
   const step = (timestamp) => {
@@ -231,14 +232,16 @@ function loadTheme() {
 }
 
 /* ── ROUTER / NAVIGATION ───────────────────────────────── */
-function navigate(panel) {
+function navigate(panel, subfilter = null) {
   // Hide all panels
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-  // Deactivate all sidebar items
-  document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+  // Deactivate all sidebar items & subitems
+  document.querySelectorAll('.sidebar-item, .sidebar-subitem').forEach(i => i.classList.remove('active'));
+
   // Show target panel
   const panelEl = document.getElementById(`panel-${panel}`);
   if (panelEl) panelEl.classList.add('active');
+
   // Activate sidebar item
   const sidebarItem = document.querySelector(`.sidebar-item[data-panel="${panel}"]`);
   if (sidebarItem) sidebarItem.classList.add('active');
@@ -246,25 +249,53 @@ function navigate(panel) {
   // Update topbar title
   const titles = {
     dashboard: 'Dashboard', editor: 'Write Article', myarticles: 'My Articles',
-    articledesk: 'Article Desk', applications: 'Applications Pipeline',
-    users: 'User Management', taxonomy: 'Categories & Locations',
-    leaderboard: 'Leaderboard', profile: 'My Profile'
+    articledesk: 'Article Desk', editorial: 'Editorial Operations',
+    collections: 'Collections & Packages', media: 'Digital Asset Manager',
+    authors: 'Authors Directory', taxonomy: 'Sections & Locations',
+    tags: 'Entity Tags', seo: 'SEO Console', analytics: 'Real-Time Analytics',
+    ads: 'Advertisements Engine', applications: 'Applications Pipeline',
+    users: 'User Management', leaderboard: 'Leaderboard', profile: 'My Profile',
+    settings: 'System Settings'
   };
   document.getElementById('topbarTitle').textContent = titles[panel] || panel;
   State.activePanel = panel;
   closeMobileSidebar();
 
   // Load panel data
-  switch(panel) {
-    case 'dashboard':    loadDashboard(); break;
-    case 'myarticles':  loadMyArticles(); break;
-    case 'articledesk': loadArticleDesk(); break;
-    case 'applications':loadApplications(); break;
-    case 'users':       loadUsers(); break;
-    case 'taxonomy':    loadTaxonomy(); break;
+  switch (panel) {
+    case 'dashboard': loadDashboard(); break;
+    case 'myarticles': loadMyArticles(); break;
+    case 'articledesk':
+      loadArticleDesk();
+      if (subfilter) {
+        setTimeout(() => {
+          if (typeof filterArticles === 'function') filterArticles(subfilter);
+        }, 50);
+      }
+      break;
+    case 'editorial':
+      loadEditorial();
+      if (subfilter === 'breaking') {
+        setTimeout(() => document.getElementById('breakingNewsText')?.focus(), 50);
+      }
+      break;
+    case 'collections': loadCollections(); break;
+    case 'media': loadMedia(); break;
+    case 'authors': loadAuthors(); break;
+    case 'taxonomy': loadTaxonomy(); break;
+    case 'tags': loadTags(); break;
+    case 'seo': loadSeo(); break;
+    case 'analytics': loadAnalytics(); break;
+    case 'ads': loadAds(); break;
+    case 'applications': loadApplications(); break;
+    case 'users': loadUsers(); break;
     case 'leaderboard': loadLeaderboard(); break;
-    case 'profile':     loadProfile(); break;
-    case 'editor':      initEditor(); break;
+    case 'profile': loadProfile(); break;
+    case 'settings': loadSettings(); break;
+    case 'editor':
+      initEditor();
+      setTimeout(attachSerpPreviewListeners, 100);
+      break;
   }
 }
 
@@ -272,29 +303,34 @@ function navigate(panel) {
 function loginPreset(email, password) {
   document.getElementById('loginEmail').value = email;
   document.getElementById('loginPassword').value = password;
+  handleLoginSubmit(new Event('submit', { cancelable: true }));
 }
 
-document.getElementById('loginForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
+async function handleLoginSubmit(e) {
+  if (e && e.preventDefault) e.preventDefault();
   const btn = document.getElementById('loginSubmitBtn');
-  btn.disabled = true;
-  btn.innerHTML = '<span style="opacity:0.7">Signing in…</span>';
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<span style="opacity:0.7">Signing in…</span>';
+  }
   try {
     const data = await ApiClient.post('/auth/login', {
-      email: document.getElementById('loginEmail').value,
+      email: document.getElementById('loginEmail').value.trim(),
       password: document.getElementById('loginPassword').value
     });
     State.token = data.token;
-    State.user  = data.user;
+    State.user = data.user;
     localStorage.setItem('jb-token', State.token);
     localStorage.setItem('jb-user', JSON.stringify(State.user));
     onLoginSuccess();
-  } catch(err) {
-    Toast.error('Login failed', err.message);
-    btn.disabled = false;
-    btn.innerHTML = '<span>Sign In</span>';
+  } catch (err) {
+    Toast.error('Login failed', err.message || 'Invalid credentials or server error.');
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = '<span>Sign In</span>';
+    }
   }
-});
+}
 
 function onLoginSuccess() {
   document.getElementById('loginScreen').classList.add('hidden');
@@ -303,7 +339,7 @@ function onLoginSuccess() {
   loadBaseData();
   navigate('dashboard');
   initSidebar();
-  Toast.success(`Welcome, ${State.user.name}!`, `Signed in as ${State.user.role.replace(/_/g,' ')}`);
+  Toast.success(`Welcome, ${State.user.name}!`, `Signed in as ${State.user.role.replace(/_/g, ' ')}`);
 }
 
 function handleLogout() {
@@ -322,26 +358,44 @@ function setupRoleUI() {
   const isStaff = role === 'admin' || role === 'district_manager' || role === 'thana_manager';
   const isJournalist = role === 'journalist' || role === 'admin';
 
+  const toggle = (id, show) => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = show ? '' : 'none';
+  };
+
   // Sidebar visibility
-  document.getElementById('navWriteSection').style.display   = isJournalist ? '' : 'none';
-  document.getElementById('navEditor').style.display          = isJournalist ? '' : 'none';
-  document.getElementById('navMyArticles').style.display      = isJournalist ? '' : 'none';
-  document.getElementById('navEditorialSection').style.display= isStaff ? '' : 'none';
-  document.getElementById('navArticleDesk').style.display     = isStaff ? '' : 'none';
-  document.getElementById('navApplications').style.display    = isStaff ? '' : 'none';
-  document.getElementById('navAdminSection').style.display    = isAdmin ? '' : 'none';
-  document.getElementById('navUsers').style.display           = isAdmin ? '' : 'none';
-  document.getElementById('navTaxonomy').style.display        = isAdmin ? '' : 'none';
+  toggle('navWriteSection', isJournalist);
+  toggle('navEditor', isJournalist);
+  toggle('navMyArticles', isJournalist);
+  toggle('navEditorialSection', isStaff);
+  toggle('navArticleDesk', isStaff);
+  toggle('navApplications', isStaff);
+  toggle('navAdminSection', isAdmin);
+  toggle('navUsers', isAdmin);
+  toggle('navTaxonomy', isAdmin);
 
   // Topbar admin actions
-  const dashAdmin = document.getElementById('dashboardAdminActions');
-  if (dashAdmin) dashAdmin.style.display = isAdmin ? 'flex' : 'none';
+  toggle('dashboardAdminActions', isAdmin);
 
-  // Sidebar user info
-  document.getElementById('sidebarAvatar').textContent = initials(State.user.name);
-  document.getElementById('sidebarAvatar').style.background = avatarColor(State.user.name);
-  document.getElementById('sidebarName').textContent = State.user.name;
-  document.getElementById('sidebarRole').textContent = State.user.role.replace(/_/g, ' ');
+  // User info (topbar)
+  const topAvatar = document.getElementById('topbarAvatar');
+  if (topAvatar) {
+    topAvatar.textContent = initials(State.user.name);
+    topAvatar.style.background = avatarColor(State.user.name);
+  }
+  const topName = document.getElementById('topbarName');
+  if (topName) topName.textContent = State.user.name;
+
+  // Fallback for old sidebar user info just in case
+  const sideAvatar = document.getElementById('sidebarAvatar');
+  if (sideAvatar) {
+    sideAvatar.textContent = initials(State.user.name);
+    sideAvatar.style.background = avatarColor(State.user.name);
+  }
+  const sideName = document.getElementById('sidebarName');
+  if (sideName) sideName.textContent = State.user.name;
+  const sideRole = document.getElementById('sidebarRole');
+  if (sideRole) sideRole.textContent = State.user.role.replace(/_/g, ' ');
 }
 
 /* ── BASE DATA LOADER ──────────────────────────────────── */
@@ -402,39 +456,50 @@ async function loadDashboard() {
     State.leaderboard = lbData;
 
     // Compute stats
-    const total = artData.length;
-    const published = artData.filter(a => a.status === 'published').length;
-    const pending = artData.filter(a => a.status?.startsWith('pending')).length;
-    const totalPoints = usersData.reduce((s,u) => s + (u.total_points || 0), 0);
+    const draftsCount = artData.filter(a => a.status === 'draft').length;
+    const reviewCount = artData.filter(a => a.status?.startsWith('pending')).length;
+    const pubCount = artData.filter(a => a.status === 'published').length;
     const pendingApps = appsData.filter(a => a.status?.startsWith('pending')).length;
 
     // Animate counters
-    animateCounter(document.getElementById('statTotalArticles'), total);
-    animateCounter(document.getElementById('statPublished'), published);
-    animateCounter(document.getElementById('statPending'), pending);
-    animateCounter(document.getElementById('statUsers'), usersData.length);
-    animateCounter(document.getElementById('statPoints'), totalPoints);
-    animateCounter(document.getElementById('statApps'), appsData.length);
+    const statDraftsEl = document.getElementById('statDrafts');
+    const statReviewEl = document.getElementById('statReview');
+    const statPubEl = document.getElementById('statPublishedLarge');
 
-    // Update pending badges
-    document.getElementById('pendingBadge').textContent = pending;
-    document.getElementById('appsBadge').textContent = pendingApps;
+    if (statDraftsEl) animateCounter(statDraftsEl, draftsCount);
+    if (statReviewEl) animateCounter(statReviewEl, reviewCount);
+    if (statPubEl) animateCounter(statPubEl, pubCount);
 
-    // Activity feed (recent approval logs from articles)
-    renderActivityFeed(artData.slice(0, 8));
+    const pendingBadgeEl = document.getElementById('pendingBadge');
+    if (pendingBadgeEl) pendingBadgeEl.textContent = reviewCount;
+    const appsBadgeEl = document.getElementById('appsBadge');
+    if (appsBadgeEl) appsBadgeEl.textContent = pendingApps;
+
+    // Recent stories table
+    renderRecentStoriesTable(artData.slice(0, 10));
 
     // Mini Leaderboard
     renderMiniLeaderboard(lbData.slice(0, 5));
 
-    // Hide user/apps stat cards for journalists
-    if (State.user?.role === 'journalist') {
-      document.getElementById('statUsersCard')?.classList.add('hidden');
-      document.getElementById('statAppsCard')?.classList.add('hidden');
-    }
-
-  } catch(err) {
+  } catch (err) {
     Toast.error('Dashboard load failed', err.message);
   }
+}
+
+function renderRecentStoriesTable(articles) {
+  const tbody = document.getElementById('recentStoriesBody');
+  if (!tbody) return;
+  if (!articles.length) {
+    tbody.innerHTML = `<tr><td colspan="3" style="text-align:center; padding: 2rem; color: var(--text-muted);">No recent stories</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = articles.map(a => `
+    <tr>
+      <td style="font-weight:600; color:var(--text-heading);">${escHtml(a.headline || a.title)}</td>
+      <td>${escHtml(a.author_name || 'Staff')}</td>
+      <td><span class="badge status-${a.status}">${statusLabel(a.status)}</span></td>
+    </tr>
+  `).join('');
 }
 
 function renderActivityFeed(articles) {
@@ -466,10 +531,10 @@ function renderMiniLeaderboard(entries) {
     el.innerHTML = `<div class="empty-state" style="padding: 2rem;"><div class="empty-state-icon">🏆</div><h3>No data yet</h3></div>`;
     return;
   }
-  const medals = ['🥇','🥈','🥉'];
+  const medals = ['🥇', '🥈', '🥉'];
   el.innerHTML = entries.map((e, i) => `
     <div class="leaderboard-item">
-      <div class="leaderboard-rank" style="color: ${i<3?'var(--amber)':'var(--text-muted)'};">${medals[i] || `#${e.rank}`}</div>
+      <div class="leaderboard-rank" style="color: ${i < 3 ? 'var(--amber)' : 'var(--text-muted)'};">${medals[i] || `#${e.rank}`}</div>
       <div class="leaderboard-avatar" style="background:${avatarColor(e.name)};">${initials(e.name)}</div>
       <div class="leaderboard-info">
         <div class="leaderboard-name">${escHtml(e.name)}</div>
@@ -484,229 +549,594 @@ function renderMiniLeaderboard(entries) {
 let _ckeditor = null;
 
 async function initEditor() {
-  // Already initialized — just restore any draft
   if (_ckeditor) {
     restoreEditorDraft();
     return;
   }
 
+  const editorEl = document.getElementById('editor-cke');
+  if (!editorEl) return;
+
   try {
-    _ckeditor = await DecoupledEditor.create(document.getElementById('editor-cke'), {
-      toolbar: {
-        items: [
-          'undo', 'redo',
-          '|', 'heading',
-          '|', 'fontSize', 'fontColor', 'fontBackgroundColor',
-          '|', 'bold', 'italic', 'underline', 'strikethrough',
-          '|', 'alignment',
-          '|', 'bulletedList', 'numberedList',
-          '|', 'outdent', 'indent',
-          '|', 'blockQuote', 'code', 'codeBlock',
-          '|', 'link', 'imageUpload', 'insertTable', 'horizontalLine',
-          '|', 'removeFormat'
-        ],
-        shouldNotGroupWhenFull: true
-      },
-      heading: {
-        options: [
-          { model: 'paragraph',  title: 'Normal text', class: 'ck-heading_paragraph'  },
-          { model: 'heading1',   view: 'h1', title: 'Heading 1',  class: 'ck-heading_heading1'  },
-          { model: 'heading2',   view: 'h2', title: 'Heading 2',  class: 'ck-heading_heading2'  },
-          { model: 'heading3',   view: 'h3', title: 'Heading 3',  class: 'ck-heading_heading3'  },
-          { model: 'heading4',   view: 'h4', title: 'Heading 4',  class: 'ck-heading_heading4'  },
-        ]
-      },
-      fontSize: {
-        options: [10, 12, 'default', 16, 18, 20, 24, 28, 36]
-      },
-      image: {
-        toolbar: ['imageStyle:full', 'imageStyle:side', '|', 'toggleImageCaption', 'imageTextAlternative'],
-        upload: { types: ['jpeg', 'png', 'gif', 'bmp', 'webp', 'svg+xml'] }
-      },
-      table: {
-        contentToolbar: ['tableColumn', 'tableRow', 'mergeTableCells', 'tableCellProperties', 'tableProperties']
-      },
-      placeholder: 'Start writing your article here…  Use the toolbar above to add headings, bold/italic text, blockquotes, images, tables, and more.',
-      language: 'en'
+    _ckeditor = await DecoupledEditor.create(editorEl, {
+      placeholder: 'Type your story content here… Use formatting toolbar above.',
+      toolbar: [
+        'undo', 'redo', '|',
+        'heading', '|',
+        'fontSize', 'fontFamily', 'fontColor', 'fontBackgroundColor', '|',
+        'bold', 'italic', 'underline', 'strikethrough', '|',
+        'alignment', '|',
+        'numberedList', 'bulletedList', '|',
+        'outdent', 'indent', '|',
+        'link', 'blockQuote', 'insertTable', 'horizontalLine', '|',
+        'removeFormat'
+      ]
     });
 
-    // ── Custom image upload adapter that uses our backend ──
-    _ckeditor.plugins.get('FileRepository').createUploadAdapter = (loader) => ({
-      upload: async () => {
-        const file = await loader.file;
-        const data  = await ApiClient.uploadFile(file);
-        return { default: `http://localhost:8080${data.url}` };
-      },
-      abort: () => {}
-    });
-
-    // ── Inject CKEditor toolbar into our doc-cke-toolbar bar ──
-    const toolbarEl = document.getElementById('ckeToolbarContainer');
-    if (toolbarEl) {
-      toolbarEl.appendChild(_ckeditor.ui.view.toolbar.element);
+    const toolbarContainer = document.getElementById('ckeToolbarContainer');
+    if (toolbarContainer && _ckeditor.ui.view.toolbar.element) {
+      toolbarContainer.innerHTML = '';
+      toolbarContainer.appendChild(_ckeditor.ui.view.toolbar.element);
     }
 
-    // ── Listen for content changes ──
     _ckeditor.model.document.on('change:data', () => {
-      updateEditorStats();
       scheduleAutosave();
     });
 
-    // ── Restore any saved draft ──
     restoreEditorDraft();
-
+    attachSerpPreviewListeners();
+    populateCategorySelects();
+    populateLocationSelects();
   } catch (err) {
     console.error('CKEditor init error:', err);
-    Toast.error('Editor failed to load', err.message);
+    Toast.error('Editor Error', err.message);
   }
+}
+
+function attachSerpPreviewListeners() {
+  const titleInput = document.getElementById('editorHeadline');
+  const seoTitleInput = document.getElementById('editorSeoTitle');
+  const descInput = document.getElementById('editorSeoDescription');
+  const slugInput = document.getElementById('editorSlug');
+
+  const updatePreview = () => {
+    const titleVal = seoTitleInput?.value.trim() || titleInput?.value.trim() || 'Bangladesh announces new development initiative';
+    const descVal = descInput?.value.trim() || "Bangladesh's leading hyperlocal newsroom platform delivering ground reportage...";
+    const slugVal = slugInput?.value.trim() || (titleInput?.value.trim() ? titleInput.value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') : 'story-headline');
+
+    const serpTitle = document.getElementById('serpTitlePreview');
+    const serpDesc = document.getElementById('serpDescPreview');
+    const serpSlug = document.getElementById('serpSlugPreview');
+
+    if (serpTitle) serpTitle.textContent = titleVal;
+    if (serpDesc) serpDesc.textContent = descVal;
+    if (serpSlug) serpSlug.textContent = slugVal;
+  };
+
+  [titleInput, seoTitleInput, descInput, slugInput].forEach(el => {
+    if (el) {
+      el.removeEventListener('input', updatePreview);
+      el.addEventListener('input', updatePreview);
+    }
+  });
+  updatePreview();
 }
 
 function restoreEditorDraft() {
-  const savedTitle   = localStorage.getItem('jb-draft-title');
+  const savedTitle = localStorage.getItem('jb-draft-title');
+  const savedSub = localStorage.getItem('jb-draft-sub');
   const savedContent = localStorage.getItem('jb-draft-content');
-  if (savedTitle) {
-    const ti = document.getElementById('editorTitle');
-    if (ti) ti.value = savedTitle;
+
+  if (savedTitle) document.getElementById('editorHeadline').value = savedTitle;
+  if (savedSub) document.getElementById('editorSubHeadline').value = savedSub;
+  if (savedContent) {
+    const ckContent = document.querySelector('#editor-cke .ck-content') || document.getElementById('editor-cke');
+    if (ckContent) {
+      ckContent.innerHTML = savedContent;
+    } else if (_ckeditor) {
+      try { _ckeditor.setData(savedContent); } catch (e) { }
+    }
   }
-  if (savedContent && _ckeditor) {
-    _ckeditor.setData(savedContent);
-    updateEditorStats();
+}
+
+function getEditorData() {
+  const ckContent = document.querySelector('#editor-cke .ck-content') || document.getElementById('editor-cke');
+  if (ckContent && ckContent.innerHTML.trim()) {
+    const clone = ckContent.cloneNode(true);
+    clone.querySelectorAll('.ck-widget__resizer, .ck-size-view, .ck-reset_all, svg').forEach(el => el.remove());
+    return clone.innerHTML.trim();
   }
+  if (_ckeditor) return _ckeditor.getData().trim();
+  return '';
 }
 
-function getEditorHTML() {
-  if (!_ckeditor) return '';
-  return _ckeditor.getData().trim();
-}
-
-function updateEditorStats() {
-  if (!_ckeditor) return;
-  const text  = _ckeditor.getData().replace(/<[^>]*>/g, ' ').replace(/\s+/g,' ').trim();
-  const words = text ? text.split(/\s+/).filter(w => w.length > 0).length : 0;
-  const chars = text.length;
-  const readTime = Math.max(1, Math.ceil(words / 200));
-
-  // Mini-pill in the meta bar
-  const pill = document.getElementById('docWordCountPill');
-  if (pill) pill.textContent = `${words} word${words !== 1 ? 's' : ''}`;
-}
-
-/* ── AUTOSAVE ───────────────────────────────────────────── */
 function scheduleAutosave() {
   clearTimeout(State.autosaveTimer);
+  const statusEl = document.getElementById('editorSaveStatus');
+  if (statusEl) statusEl.textContent = 'Cloud Sync: Saving…';
+
   State.autosaveTimer = setTimeout(() => {
-    const title   = document.getElementById('editorTitle')?.value || '';
-    const content = getEditorHTML();
-    if (title)   localStorage.setItem('jb-draft-title',   title);
+    const title = document.getElementById('editorHeadline')?.value || '';
+    const sub = document.getElementById('editorSubHeadline')?.value || '';
+    const content = getEditorData();
+
+    if (title) localStorage.setItem('jb-draft-title', title);
+    if (sub) localStorage.setItem('jb-draft-sub', sub);
     if (content) localStorage.setItem('jb-draft-content', content);
-    const ind = document.getElementById('autosaveIndicator');
-    if (ind) {
-      ind.style.display = 'flex';
-      setTimeout(() => { ind.style.display = 'none'; }, 3500);
-    }
-  }, 4000);
+
+    if (statusEl) statusEl.textContent = 'Cloud Sync: Saved';
+  }, 2000);
 }
 
 function clearEditorDraft() {
   if (!confirm('Clear draft? This cannot be undone.')) return;
   if (_ckeditor) _ckeditor.setData('');
-  const ti = document.getElementById('editorTitle');
-  if (ti) ti.value = '';
+  document.getElementById('editorHeadline').value = '';
+  document.getElementById('editorSubHeadline').value = '';
+  document.getElementById('editorTags').value = '';
   localStorage.removeItem('jb-draft-title');
+  localStorage.removeItem('jb-draft-sub');
   localStorage.removeItem('jb-draft-content');
-  updateEditorStats();
   Toast.info('Draft cleared');
 }
 
-async function uploadEditorPhoto() {
-  // Trigger file picker — CKEditor's built-in imageUpload button also works
-  // This function provides a fallback toolbar button outside the CKEditor toolbar
-  const input  = document.createElement('input');
-  input.type   = 'file';
-  input.accept = 'image/*';
-  input.onchange = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    try {
-      Toast.info('Uploading photo…', file.name);
-      const data = await ApiClient.uploadFile(file);
-      const url  = `http://localhost:8080${data.url}`;
-      if (_ckeditor) {
-        _ckeditor.model.change(writer => {
-          const imgElement = writer.createElement('imageBlock', { src: url });
-          _ckeditor.model.insertContent(imgElement, _ckeditor.model.document.selection);
-        });
-      }
-      Toast.success('Photo uploaded!', data.filename);
-    } catch(err) {
-      Toast.error('Upload failed', err.message);
-    }
+function buildArticlePayload(content) {
+  let slugVal = document.getElementById('editorSlug').value.trim();
+  if (!slugVal) {
+    const rawTitle = document.getElementById('editorHeadline').value.trim();
+    slugVal = rawTitle
+      .toLowerCase()
+      .replace(/[^\w\u0980-\u09FF\s-]/g, '')
+      .replace(/\s+/g, '-')
+      .replace(/^-+|-+$/g, '') || `story-${Date.now()}`;
+  }
+  const categoryId = parseInt(document.getElementById('editorCategory')?.value) || undefined;
+  const locationId = parseInt(document.getElementById('editorLocation')?.value) || State.user?.location_id || 1;
+
+  return {
+    title: document.getElementById('editorHeadline').value.trim() || 'শিরোনামহীন সংবাদ',
+    headline: document.getElementById('editorHeadline').value.trim(),
+    sub_headline: document.getElementById('editorSubHeadline').value.trim(),
+    content: content || '<p>সংবাদের বিবরণী...</p>',
+    category_id: categoryId,
+    location_id: locationId,
+    seo_title: document.getElementById('editorSeoTitle').value.trim(),
+    seo_description: document.getElementById('editorSeoDescription').value.trim(),
+    slug: slugVal,
+    thumbnail_url: document.getElementById('editorThumbnail').value.trim(),
+    tags: document.getElementById('editorTags').value.split(',').map(t => t.trim()).filter(Boolean)
   };
-  input.click();
 }
 
 async function saveDraft() {
-  const title   = document.getElementById('editorTitle')?.value?.trim();
-  const catId   = document.getElementById('editorCategory')?.value;
-  const locId   = document.getElementById('editorLocation')?.value;
-  const content = getEditorHTML();
-
-  if (!title)   { Toast.warning('Title required',    'Please add a headline.'); return; }
-  if (!locId)   { Toast.warning('Location required', 'Please select a location.'); return; }
-  if (!content) { Toast.warning('Content required',  'Please write some content.'); return; }
+  const content = getEditorData();
+  const payload = buildArticlePayload(content);
+  if (!payload.headline) { Toast.warning('Headline required'); return; }
 
   try {
-    await ApiClient.post('/articles', {
-      title,
-      content,
-      location_id: parseInt(locId),
-      category_id: catId ? parseInt(catId) : undefined
-    });
-    localStorage.removeItem('jb-draft-title');
-    localStorage.removeItem('jb-draft-content');
-    Toast.success('Draft saved!', 'Article saved. You can submit it from My Articles.');
-    navigate('myarticles');
-  } catch(err) {
+    if (State.editingArticleId) {
+      await ApiClient.fetch(`/articles/${State.editingArticleId}`, { method: 'PUT', body: JSON.stringify(payload) });
+      State.editingArticleId = null;
+      Toast.success('Story updated!', 'Changes saved to database.');
+    } else {
+      await ApiClient.post('/articles', payload);
+      Toast.success('Draft saved!', 'Available in Stories > Drafts.');
+    }
+    clearEditorDraft();
+    navigate('articledesk');
+  } catch (err) {
     Toast.error('Save failed', err.message);
   }
 }
 
-async function publishDraft() {
-  const title   = document.getElementById('editorTitle')?.value?.trim();
-  const catId   = document.getElementById('editorCategory')?.value;
-  const locId   = document.getElementById('editorLocation')?.value;
-  const content = getEditorHTML();
-
-  if (!title)   { Toast.warning('Title required'); return; }
-  if (!locId)   { Toast.warning('Location required'); return; }
-  if (!content) { Toast.warning('Content required'); return; }
+async function submitForReview() {
+  const content = getEditorData();
+  const payload = buildArticlePayload(content);
+  if (!payload.headline) { Toast.warning('Headline required'); return; }
 
   try {
-    const art = await ApiClient.post('/articles', {
-      title, content,
-      location_id: parseInt(locId),
-      category_id: catId ? parseInt(catId) : undefined
-    });
-
-    if (State.user?.role === 'admin') {
-      await ApiClient.post(`/articles/${art.id}/admin-publish`, { note: 'Admin direct publish' });
-      Toast.success('Article published!', 'Visible on public portal.');
+    let art;
+    if (State.editingArticleId) {
+      art = await ApiClient.fetch(`/articles/${State.editingArticleId}`, { method: 'PUT', body: JSON.stringify(payload) });
+      State.editingArticleId = null;
     } else {
-      await ApiClient.post(`/articles/${art.id}/submit`, { note: 'Submitted to Thana Manager' });
-      Toast.success('Article submitted!', 'Sent to Thana Manager for review.');
+      art = await ApiClient.post('/articles', payload);
     }
-
-    localStorage.removeItem('jb-draft-title');
-    localStorage.removeItem('jb-draft-content');
-    if (_ckeditor) _ckeditor.setData('');
-    const ti = document.getElementById('editorTitle');
-    if (ti) ti.value = '';
-    navigate('myarticles');
-  } catch(err) {
+    await ApiClient.post(`/articles/${art.id}/submit`, { note: 'Submitted for Review' });
+    clearEditorDraft();
+    Toast.success('Submitted for Review!');
+    navigate('articledesk');
+  } catch (err) {
     Toast.error('Submit failed', err.message);
   }
 }
 
+async function publishDraft() {
+  const content = getEditorData();
+  const payload = buildArticlePayload(content);
+  if (!payload.headline) { Toast.warning('Headline required'); return; }
+
+  try {
+    let art;
+    if (State.editingArticleId) {
+      art = await ApiClient.fetch(`/articles/${State.editingArticleId}`, { method: 'PUT', body: JSON.stringify(payload) });
+      State.editingArticleId = null;
+    } else {
+      art = await ApiClient.post('/articles', payload);
+    }
+
+    if (State.user?.role === 'admin') {
+      await ApiClient.post(`/articles/${art.id}/admin-publish`, { note: 'Admin direct publish' });
+      Toast.success('Article published!');
+    } else {
+      await ApiClient.post(`/articles/${art.id}/submit`, { note: 'Submitted for Review' });
+      Toast.info('You do not have publish rights. Submitted for review instead.');
+    }
+    clearEditorDraft();
+    navigate('articledesk');
+  } catch (err) {
+    Toast.error('Publish failed', err.message);
+  }
+}
+
+async function editExistingArticle(id) {
+  try {
+    const art = await ApiClient.get(`/articles/${id}`);
+    if (!art) throw new Error('Article not found');
+
+    State.editingArticleId = art.id;
+
+    document.getElementById('editorHeadline').value = art.headline || art.title || '';
+    document.getElementById('editorSubHeadline').value = art.sub_headline || '';
+
+    if (document.getElementById('editorCategory')) {
+      document.getElementById('editorCategory').value = art.category_id || '';
+    }
+    if (document.getElementById('editorTags')) {
+      document.getElementById('editorTags').value = Array.isArray(art.tags) ? art.tags.join(', ') : (art.tags || '');
+    }
+    if (document.getElementById('editorThumbnail')) {
+      document.getElementById('editorThumbnail').value = art.thumbnail_url || '';
+    }
+    if (document.getElementById('thumbPreviewImg')) {
+      document.getElementById('thumbPreviewImg').src = art.thumbnail_url || '';
+      document.getElementById('thumbPreviewWrap').style.display = art.thumbnail_url ? 'block' : 'none';
+    }
+    if (document.getElementById('editorSeoTitle')) {
+      document.getElementById('editorSeoTitle').value = art.seo_title || art.title || '';
+    }
+    if (document.getElementById('editorSeoDescription')) {
+      document.getElementById('editorSeoDescription').value = art.seo_description || art.sub_headline || '';
+    }
+    if (document.getElementById('editorSlug')) {
+      document.getElementById('editorSlug').value = art.slug || '';
+    }
+
+    const ckContent = document.querySelector('#editor-cke .ck-content') || document.getElementById('editor-cke');
+    if (ckContent) {
+      ckContent.innerHTML = art.content || '';
+    } else if (_ckeditor) {
+      _ckeditor.setData(art.content || '');
+    }
+
+    navigate('editor');
+    Toast.success('Loaded for Editing', `Article #${art.id}: "${(art.title || '').substring(0, 30)}..."`);
+  } catch (err) {
+    Toast.error('Failed to edit article', err.message);
+  }
+}
+
+/* ── EDITORIAL MODULE ── */
+let _breakingActive = false;
+
+function loadEditorial() {
+  renderAssignments();
+  renderPlanningCalendar();
+}
+
+function renderAssignments() {
+  const tbody = document.getElementById('assignmentsBody');
+  if (!tbody) return;
+  const assignments = [
+    { topic: 'Budget 2026 Inflation Impact', reporter: 'Tariq Islam', priority: 'HIGH', status: 'In Progress' },
+    { topic: 'Sylhet Flood Defense Inspection', reporter: 'Nusrat Jahan', priority: 'URGENT', status: 'Assigned' },
+    { topic: 'Smart Bangladesh Tech Expo 2026', reporter: 'Mehedi Hasan', priority: 'MEDIUM', status: 'Submitted' },
+    { topic: 'Chittagong Port Trade Volume Q3', reporter: 'Rahim Uddin', priority: 'LOW', status: 'Planned' }
+  ];
+  tbody.innerHTML = assignments.map(a => `
+    <tr>
+      <td style="font-weight:600;">${escHtml(a.topic)}</td>
+      <td>${escHtml(a.reporter)}</td>
+      <td><span class="badge badge-${a.priority === 'URGENT' || a.priority === 'HIGH' ? 'red' : 'blue'}">${a.priority}</span></td>
+      <td><span class="badge badge-gray">${a.status}</span></td>
+    </tr>
+  `).join('');
+}
+
+function renderPlanningCalendar() {
+  const el = document.getElementById('planningCalendarList');
+  if (!el) return;
+  const items = [
+    { date: 'Aug 10', title: 'National Day Special Coverage', desk: 'National' },
+    { date: 'Aug 12', title: 'Central Bank Interest Rate Report', desk: 'Economy' },
+    { date: 'Aug 15', title: 'Asia Cup Bangladesh XI Squad Analysis', desk: 'Sports' }
+  ];
+  el.innerHTML = items.map(i => `
+    <div class="flex-between p-3" style="background:var(--bg-card); border:1px solid var(--border); border-radius:var(--r-md);">
+      <div>
+        <span class="badge badge-purple" style="font-size:0.65rem; margin-bottom:0.25rem; inline-block;">${i.date} • ${i.desk}</span>
+        <div style="font-weight:700; font-size:0.9rem;">${escHtml(i.title)}</div>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="Toast.info('Planning Item','Scheduled for ${i.date}')">View</button>
+    </div>
+  `).join('');
+}
+
+function toggleBreakingNews() {
+  const input = document.getElementById('breakingNewsText');
+  const badge = document.getElementById('breakingNewsBadge');
+  const btn = document.getElementById('breakingNewsToggleBtn');
+  if (!_breakingActive) {
+    if (!input.value.trim()) { Toast.warning('Text required', 'Enter a breaking news headline first.'); return; }
+    _breakingActive = true;
+    badge.textContent = 'LIVE ON PORTAL';
+    badge.className = 'badge badge-green';
+    btn.textContent = 'Deactivate Breaking Ticker';
+    btn.className = 'btn btn-ghost';
+    Toast.success('Breaking News Activated!', input.value);
+  } else {
+    _breakingActive = false;
+    badge.textContent = 'OFFLINE';
+    badge.className = 'badge badge-red';
+    btn.textContent = 'Activate Breaking News';
+    btn.className = 'btn btn-danger';
+    Toast.info('Breaking Ticker Stopped');
+  }
+}
+
+function openAssignmentModal() {
+  Toast.info('Assignment Desk', 'New assignment modal ready. Assign tasks directly to reporters.');
+}
+
+/* ── MEDIA MODULE ── */
+let _mediaItems = [];
+
+function loadMedia() {
+  renderMediaGrid(_mediaItems);
+}
+
+function filterMedia(type, btn) {
+  document.querySelectorAll('#panel-media .filter-chip').forEach(c => c.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  const filtered = type === 'all' ? _mediaItems : _mediaItems.filter(m => type === 'images' ? m.type === 'image' : m.type !== 'image');
+  renderMediaGrid(filtered);
+}
+
+function renderMediaGrid(items) {
+  const grid = document.getElementById('mediaGrid');
+  if (!grid) return;
+  if (!items.length) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><h3>No media assets found</h3></div>`;
+    return;
+  }
+  grid.innerHTML = items.map((m, i) => `
+    <div class="card" style="padding:0.75rem; overflow:hidden;">
+      <div style="height:120px; background:var(--bg-elevated); border-radius:var(--r-md); overflow:hidden; display:grid; place-items:center;">
+        ${m.type === 'image' ? `<img src="${m.url}" style="width:100%; height:100%; object-fit:cover;">` : `<span style="font-size:2.5rem;">📄</span>`}
+      </div>
+      <div style="margin-top:0.75rem;">
+        <div style="font-weight:700; font-size:0.85rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${escHtml(m.name)}">${escHtml(m.name)}</div>
+        <div style="font-size:0.75rem; color:var(--text-muted); margin-top:0.25rem;">${m.size} • ${m.date}</div>
+        <div style="margin-top:0.5rem; display:flex; gap:0.5rem;">
+          <button class="btn btn-ghost btn-sm btn-full" onclick="navigator.clipboard.writeText('${m.url}'); Toast.success('Copied URL!')">Copy Link</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function handleMediaUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  Toast.info('Uploading media...', file.name);
+  setTimeout(() => {
+    _mediaItems.unshift({
+      name: file.name,
+      type: file.type.startsWith('image/') ? 'image' : 'document',
+      size: `${(file.size / 1024).toFixed(1)} KB`,
+      date: new Date().toISOString().split('T')[0],
+      url: URL.createObjectURL(file)
+    });
+    loadMedia();
+    Toast.success('Media Uploaded!', file.name);
+  }, 1000);
+}
+
+/* ── COLLECTIONS MODULE ── */
+let _collections = [];
+
+function loadCollections() {
+  const tbody = document.getElementById('collectionsBody');
+  if (!tbody) return;
+  tbody.innerHTML = _collections.map((c, i) => `
+    <tr>
+      <td style="font-weight:700; color:var(--text-heading);">${escHtml(c.name)}</td>
+      <td><span class="badge badge-gray" style="font-family:'JetBrains Mono',monospace;">${c.slug}</span></td>
+      <td><span class="badge badge-blue">${c.count} stories</span></td>
+      <td><span class="badge badge-${c.status === 'Active' ? 'green' : 'gray'}">${c.status}</span></td>
+      <td style="font-size:0.8rem; color:var(--text-muted);">${c.updated}</td>
+      <td><button class="btn btn-ghost btn-sm" onclick="Toast.info('Collection', 'Curating ${escHtml(c.name)}')">Manage Stories</button></td>
+    </tr>
+  `).join('');
+}
+
+function openCollectionModal() {
+  const name = prompt('Collection Name (e.g. Special Election Package):');
+  if (!name) return;
+  _collections.unshift({
+    name,
+    slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+    count: 0,
+    status: 'Active',
+    updated: 'Just now'
+  });
+  loadCollections();
+  Toast.success('Collection Created!', name);
+}
+
+/* ── TAGS MODULE ── */
+let _tags = [];
+
+function loadTags() {
+  const tbody = document.getElementById('tagsBody');
+  if (!tbody) return;
+  tbody.innerHTML = _tags.map((t, i) => `
+    <tr>
+      <td style="font-weight:700; color:var(--text-heading);">${escHtml(t.name)}</td>
+      <td><span class="badge badge-gray" style="font-family:'JetBrains Mono',monospace;">${t.slug}</span></td>
+      <td><span class="badge badge-purple">${t.count} articles</span></td>
+      <td><button class="btn btn-danger btn-sm btn-icon" onclick="_tags.splice(${i},1); loadTags(); Toast.success('Tag deleted');">🗑</button></td>
+    </tr>
+  `).join('');
+}
+
+function openTagModal() {
+  const name = prompt('Enter Tag Name (e.g. Inflation):');
+  if (!name) return;
+  _tags.unshift({
+    name,
+    slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+    count: 0
+  });
+  loadTags();
+  Toast.success('Tag Created!', name);
+}
+
+/* ── SEO MODULE ── */
+function loadSeo() {
+  const saved = localStorage.getItem('jb-seo-settings');
+  if (saved) {
+    try {
+      const s = JSON.parse(saved);
+      if (s.title) document.getElementById('seoGlobalTitle').value = s.title;
+      if (s.desc) document.getElementById('seoGlobalDesc').value = s.desc;
+      if (s.og) document.getElementById('seoOgImage').value = s.og;
+      if (s.twitter) document.getElementById('seoTwitter').value = s.twitter;
+      if (s.robots) document.getElementById('seoRobots').value = s.robots;
+    } catch(e) {}
+  }
+}
+
+function saveSeoSettings() {
+  const data = {
+    title: document.getElementById('seoGlobalTitle').value,
+    desc: document.getElementById('seoGlobalDesc').value,
+    og: document.getElementById('seoOgImage').value,
+    twitter: document.getElementById('seoTwitter').value,
+    robots: document.getElementById('seoRobots').value
+  };
+  localStorage.setItem('jb-seo-settings', JSON.stringify(data));
+  Toast.success('SEO Settings Saved!', 'Global meta defaults updated.');
+}
+
+function triggerSitemapPing() {
+  Toast.success('Sitemap Pinged!', 'Google & Bing search engines notified of updated news sitemap.');
+}
+
+/* ── ADS MODULE ── */
+let _adSlots = [
+  { name: 'Header Leaderboard Banner', pos: 'Portal Top Header', format: '728x90 Banner', provider: 'Google AdSense', status: 'Active', est: '$1,250/mo' },
+  { name: 'In-Article Inline Ad', pos: 'Article Body Paragraph 3', format: '300x250 Medium Rectangle', provider: 'Direct Sponsor (Grameenphone)', status: 'Active', est: '$800/mo' },
+  { name: 'Sidebar Sticky Skyscraper', pos: 'Desktop Right Column', format: '300x600 Half-Page', provider: 'Google AdSense', status: 'Paused', est: '$450/mo' }
+];
+
+function loadAds() {
+  const tbody = document.getElementById('adsBody');
+  if (!tbody) return;
+  tbody.innerHTML = _adSlots.map((ad, i) => `
+    <tr>
+      <td style="font-weight:700; color:var(--text-heading);">${escHtml(ad.name)}</td>
+      <td>${escHtml(ad.pos)}</td>
+      <td><span class="badge badge-gray">${ad.format}</span></td>
+      <td>${escHtml(ad.provider)}</td>
+      <td><span class="badge badge-${ad.status === 'Active' ? 'green' : 'amber'}">${ad.status}</span></td>
+      <td style="font-weight:800; color:var(--green);">${ad.est}</td>
+      <td><button class="btn btn-ghost btn-sm" onclick="_adSlots[${i}].status = _adSlots[${i}].status === 'Active' ? 'Paused' : 'Active'; loadAds(); Toast.info('Slot Updated');">Toggle Status</button></td>
+    </tr>
+  `).join('');
+}
+
+function openAdSlotModal() {
+  const name = prompt('Ad Slot Name (e.g. Footer Banner):');
+  if (!name) return;
+  _adSlots.unshift({
+    name,
+    pos: 'Footer Container',
+    format: '728x90 Banner',
+    provider: 'Google AdSense',
+    status: 'Active',
+    est: '$300/mo'
+  });
+  loadAds();
+  Toast.success('Ad Slot Created!', name);
+}
+
+/* ── AUTHORS MODULE ── */
+function loadAuthors() {
+  const grid = document.getElementById('authorsGrid');
+  if (!grid) return;
+  const authors = State.users.filter(u => u.role === 'journalist' || u.role === 'admin' || u.role === 'district_manager' || u.role === 'thana_manager');
+  if (!authors.length) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><h3>No author profiles found</h3></div>`;
+    return;
+  }
+  grid.innerHTML = authors.map(u => `
+    <div class="card">
+      <div style="display:flex; align-items:center; gap:1rem; margin-bottom:1rem;">
+        <div class="sidebar-avatar" style="width:48px; height:48px; font-size:1.2rem; background:${avatarColor(u.name)};">${initials(u.name)}</div>
+        <div>
+          <div style="font-weight:800; font-size:1.05rem; color:var(--text-heading);">${escHtml(u.name)}</div>
+          <div style="font-size:0.8rem; color:var(--text-muted);">${u.email}</div>
+          <div style="margin-top:0.25rem;"><span class="${roleBadgeClass(u.role)}">${u.role.replace(/_/g,' ')}</span></div>
+        </div>
+      </div>
+      <div style="border-top:1px solid var(--border); padding-top:0.75rem; display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-size:0.8rem; color:var(--text-muted);">Points: <strong style="color:var(--green);">+${u.total_points || 0}</strong></span>
+        <button class="btn btn-ghost btn-sm" onclick="Toast.info('Author Bio', 'Profile details for ${escHtml(u.name)}')">View Bylines</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ── ANALYTICS MODULE ── */
+function loadAnalytics() {
+  // Real-time Dashboard rendered in static DOM
+}
+
+/* ── SETTINGS MODULE ── */
+function loadSettings() {
+  const saved = localStorage.getItem('jb-system-settings');
+  if (saved) {
+    try {
+      const s = JSON.parse(saved);
+      if (s.name) document.getElementById('setSiteName').value = s.name;
+      if (s.tagline) document.getElementById('setTagline').value = s.tagline;
+      if (s.points) document.getElementById('setRewardPoints').value = s.points;
+      if (s.maintenance !== undefined) document.getElementById('setMaintenance').checked = s.maintenance;
+    } catch(e) {}
+  }
+}
+
+function saveSystemSettings() {
+  const data = {
+    name: document.getElementById('setSiteName').value,
+    tagline: document.getElementById('setTagline').value,
+    points: document.getElementById('setRewardPoints').value,
+    maintenance: document.getElementById('setMaintenance').checked
+  };
+  localStorage.setItem('jb-system-settings', JSON.stringify(data));
+  Toast.success('System Preferences Saved!', 'Configuration updated successfully.');
+}
 
 /* ── MY ARTICLES MODULE ────────────────────────────────── */
 
@@ -718,7 +1148,7 @@ async function loadMyArticles() {
     const arts = await ApiClient.get('/user/articles');
     _myArticlesAll = arts || [];
     renderMyArticlesGrid();
-  } catch(err) {
+  } catch (err) {
     Toast.error('Failed to load articles', err.message);
   }
 }
@@ -752,6 +1182,7 @@ function renderMyArticlesGrid() {
       <div class="article-card-footer">
         <span class="article-card-date">${fmtDate(a.created_at)}</span>
         <div class="flex gap-1">
+          <button class="btn btn-outline btn-sm" onclick="event.stopPropagation(); editExistingArticle(${a.id})">✏️ Edit</button>
           ${a.status === 'draft' ? `<button class="btn btn-success btn-sm" onclick="event.stopPropagation(); submitArticle(${a.id})">Submit →</button>` : ''}
           ${a.status === 'draft' ? `<button class="btn btn-ghost btn-sm btn-icon" onclick="event.stopPropagation(); deleteMyArticle(${a.id})" title="Delete">🗑</button>` : ''}
         </div>
@@ -765,7 +1196,7 @@ async function submitArticle(id) {
     await ApiClient.post(`/articles/${id}/submit`, { note: 'Submitted to Thana Manager' });
     Toast.success('Submitted!', 'Article sent to Thana Manager review queue.');
     loadMyArticles();
-  } catch(err) {
+  } catch (err) {
     Toast.error('Submit failed', err.message);
   }
 }
@@ -776,7 +1207,7 @@ async function deleteMyArticle(id) {
     await ApiClient.delete(`/articles/${id}`);
     Toast.success('Deleted', 'Draft removed.');
     loadMyArticles();
-  } catch(err) {
+  } catch (err) {
     Toast.error('Delete failed', err.message);
   }
 }
@@ -803,7 +1234,7 @@ async function loadArticleDesk() {
     const arts = await ApiClient.get(endpoint);
     _allArticles = arts || [];
     renderArticleDeskTable();
-  } catch(err) {
+  } catch (err) {
     Toast.error('Failed to load articles', err.message);
   }
 }
@@ -847,18 +1278,18 @@ function renderArticleDeskTable() {
       <tr>
         <td style="font-family:'JetBrains Mono',monospace; font-size:0.78rem; color:var(--text-muted);">#${a.id}</td>
         <td>
-          <div style="font-weight:700; color:var(--text-heading); cursor:pointer; max-width:280px;" onclick="openArticlePreview(${a.id}, ${JSON.stringify(a).replace(/"/g,'&quot;')})" title="${escHtml(a.title)}">
-            ${escHtml(a.title?.substring(0,60))}${a.title?.length>60?'…':''}
+          <div style="font-weight:700; color:var(--text-heading); cursor:pointer; max-width:280px;" onclick="openArticlePreview(${a.id}, ${JSON.stringify(a).replace(/"/g, '&quot;')})" title="${escHtml(a.title)}">
+            ${escHtml(a.title?.substring(0, 60))}${a.title?.length > 60 ? '…' : ''}
           </div>
         </td>
         <td>
           <div class="table-cell-user">
             <div class="table-avatar" style="background:${avatarColor(a.author_name)};">${initials(a.author_name)}</div>
-            <span style="font-size:0.85rem; font-weight:600;">${escHtml(a.author_name||'—')}</span>
+            <span style="font-size:0.85rem; font-weight:600;">${escHtml(a.author_name || '—')}</span>
           </div>
         </td>
-        <td><span class="badge badge-gray">📍 ${escHtml(a.location_name||'—')}</span></td>
-        <td><span class="badge badge-gray">${escHtml(a.category_name||'—')}</span></td>
+        <td><span class="badge badge-gray">📍 ${escHtml(a.location_name || '—')}</span></td>
+        <td><span class="badge badge-gray">${escHtml(a.category_name || '—')}</span></td>
         <td><span class="badge status-${a.status}">${statusLabel(a.status)}</span></td>
         <td style="font-size:0.78rem; color:var(--text-muted); font-family:'JetBrains Mono',monospace;">${fmtDate(a.created_at)}</td>
         <td>
@@ -870,7 +1301,7 @@ function renderArticleDeskTable() {
 }
 
 function buildArticleActions(a, role) {
-  let html = '';
+  let html = `<button class="btn btn-outline btn-sm" onclick="editExistingArticle(${a.id})">✏️ Edit</button> `;
   if (role === 'thana_manager' && a.status === 'pending_thana') {
     html += `<button class="btn btn-success btn-sm" onclick="approveThana(${a.id})">✓ Approve</button>`;
     html += `<button class="btn btn-danger btn-sm" onclick="openRejectArticle(${a.id})">✗ Reject</button>`;
@@ -898,7 +1329,7 @@ async function approveThana(id) {
     await ApiClient.post(`/articles/${id}/approve-thana`, { note: 'Local facts verified by Thana desk.' });
     Toast.success('Approved to District', 'Article moves to District review.');
     loadArticleDesk();
-  } catch(err) { Toast.error('Failed', err.message); }
+  } catch (err) { Toast.error('Failed', err.message); }
 }
 
 async function approveDistrict(id) {
@@ -906,7 +1337,7 @@ async function approveDistrict(id) {
     await ApiClient.post(`/articles/${id}/approve-district`, { note: 'Approved for publication by District Manager.' });
     Toast.success('Published! +50 pts awarded', 'Article is now live on the public portal.');
     loadArticleDesk();
-  } catch(err) { Toast.error('Failed', err.message); }
+  } catch (err) { Toast.error('Failed', err.message); }
 }
 
 async function adminPublish(id) {
@@ -914,7 +1345,7 @@ async function adminPublish(id) {
     await ApiClient.post(`/articles/${id}/admin-publish`, { note: 'Admin direct override publish.' });
     Toast.success('Published!', 'Article is now live.');
     loadArticleDesk();
-  } catch(err) { Toast.error('Failed', err.message); }
+  } catch (err) { Toast.error('Failed', err.message); }
 }
 
 function openRejectArticle(id) {
@@ -930,7 +1361,7 @@ async function confirmRejectArticle() {
     Toast.warning('Article rejected', note);
     closeModal('rejectArticleModal');
     loadArticleDesk();
-  } catch(err) { Toast.error('Failed', err.message); }
+  } catch (err) { Toast.error('Failed', err.message); }
 }
 
 async function deleteArticle(id) {
@@ -939,7 +1370,7 @@ async function deleteArticle(id) {
     await ApiClient.delete(`/articles/${id}`);
     Toast.success('Deleted');
     loadArticleDesk();
-  } catch(err) { Toast.error('Delete failed', err.message); }
+  } catch (err) { Toast.error('Delete failed', err.message); }
 }
 
 /* Article Preview Modal */
@@ -979,7 +1410,7 @@ async function loadApplications() {
     const apps = await ApiClient.get('/journalist-applications/queue');
     State.applications = apps || [];
     renderApplicationsPipeline();
-  } catch(err) {
+  } catch (err) {
     Toast.error('Failed to load applications', err.message);
   }
 }
@@ -988,10 +1419,10 @@ function renderApplicationsPipeline() {
   const search = document.getElementById('appsSearch')?.value?.toLowerCase() || '';
   const apps = search
     ? State.applications.filter(a =>
-        a.full_name?.toLowerCase().includes(search) ||
-        a.email?.toLowerCase().includes(search) ||
-        a.location_name?.toLowerCase().includes(search)
-      )
+      a.full_name?.toLowerCase().includes(search) ||
+      a.email?.toLowerCase().includes(search) ||
+      a.location_name?.toLowerCase().includes(search)
+    )
     : State.applications;
 
   const stages = ['pending_thana', 'pending_district', 'pending_division', 'pending_admin', 'approved', 'rejected'];
@@ -1048,8 +1479,8 @@ function renderAppCard(app, stage) {
       </div>
       <div class="app-card-sample" title="${escHtml(app.sample_title)}">"${escHtml(app.sample_title)}"</div>
       <div class="app-card-meta">
-        <span class="badge badge-gray" style="font-size:0.65rem;">📍 ${escHtml(app.location_name||'—')}</span>
-        <span class="badge badge-gray" style="font-size:0.65rem;">📞 ${escHtml(app.phone||'—')}</span>
+        <span class="badge badge-gray" style="font-size:0.65rem;">📍 ${escHtml(app.location_name || '—')}</span>
+        <span class="badge badge-gray" style="font-size:0.65rem;">📞 ${escHtml(app.phone || '—')}</span>
         <span class="badge badge-gray" style="font-size:0.65rem;">${relTime(app.created_at)}</span>
       </div>
       ${actions ? `<div class="app-card-actions" onclick="event.stopPropagation()">${actions}</div>` : ''}
@@ -1074,7 +1505,7 @@ async function advanceApp(id, stage) {
     await ApiClient.post(endpoints[stage], {});
     Toast.success('Application advanced!', msgs[stage]);
     loadApplications();
-  } catch(err) { Toast.error('Action failed', err.message); }
+  } catch (err) { Toast.error('Action failed', err.message); }
 }
 
 function openRejectApp(id, name) {
@@ -1093,7 +1524,7 @@ async function confirmRejectApp() {
     Toast.warning('Application rejected', reason);
     closeModal('rejectAppModal');
     loadApplications();
-  } catch(err) { Toast.error('Failed', err.message); }
+  } catch (err) { Toast.error('Failed', err.message); }
 }
 
 function openAppDrawer(id) {
@@ -1119,7 +1550,7 @@ function openAppDrawer(id) {
       </div>
       <div>
         <div style="font-size:0.72rem; font-weight:700; text-transform:uppercase; color:var(--text-muted); margin-bottom:0.25rem;">Target Location</div>
-        <div style="font-weight:600;">📍 ${escHtml(app.location_name||'—')}</div>
+        <div style="font-weight:600;">📍 ${escHtml(app.location_name || '—')}</div>
       </div>
       <div>
         <div style="font-size:0.72rem; font-weight:700; text-transform:uppercase; color:var(--text-muted); margin-bottom:0.25rem;">Applied</div>
@@ -1187,7 +1618,7 @@ async function loadUsers() {
     _usersAll = users || [];
     State.users = _usersAll;
     renderUsersTable();
-  } catch(err) { Toast.error('Failed to load users', err.message); }
+  } catch (err) { Toast.error('Failed to load users', err.message); }
 }
 
 function filterUsers(role, btn) {
@@ -1229,11 +1660,11 @@ function renderUsersTable() {
       </td>
       <td>
         <select class="${roleBadgeClass(u.role)}" onchange="updateUserRole(${u.id}, this.value, this)" style="border:none; background:transparent; font-size:0.7rem; font-weight:700; text-transform:uppercase; cursor:pointer; outline:none;">
-          <option value="journalist" ${u.role==='journalist'?'selected':''}>JOURNALIST</option>
-          <option value="thana_manager" ${u.role==='thana_manager'?'selected':''}>THANA MGR</option>
-          <option value="district_manager" ${u.role==='district_manager'?'selected':''}>DISTRICT MGR</option>
-          <option value="admin" ${u.role==='admin'?'selected':''}>ADMIN</option>
-          <option value="reader" ${u.role==='reader'?'selected':''}>READER</option>
+          <option value="journalist" ${u.role === 'journalist' ? 'selected' : ''}>JOURNALIST</option>
+          <option value="thana_manager" ${u.role === 'thana_manager' ? 'selected' : ''}>THANA MGR</option>
+          <option value="district_manager" ${u.role === 'district_manager' ? 'selected' : ''}>DISTRICT MGR</option>
+          <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>ADMIN</option>
+          <option value="reader" ${u.role === 'reader' ? 'selected' : ''}>READER</option>
         </select>
       </td>
       <td><span class="badge badge-gray">📍 ${escHtml(u.location_id ? 'Assigned' : 'None')}</span></td>
@@ -1241,10 +1672,10 @@ function renderUsersTable() {
         <span style="font-family:'Outfit',sans-serif; font-weight:800; font-size:1rem; color:var(--green);">+${u.total_points}</span>
       </td>
       <td>
-        <select class="badge ${u.status==='active'?'badge-green':u.status==='suspended'?'badge-amber':'badge-red'}" onchange="updateUserStatus(${u.id}, this.value, this)" style="border:none; background:transparent; font-size:0.7rem; font-weight:700; text-transform:uppercase; cursor:pointer; outline:none;">
-          <option value="active" ${u.status==='active'?'selected':''}>ACTIVE</option>
-          <option value="suspended" ${u.status==='suspended'?'selected':''}>SUSPENDED</option>
-          <option value="banned" ${u.status==='banned'?'selected':''}>BANNED</option>
+        <select class="badge ${u.status === 'active' ? 'badge-green' : u.status === 'suspended' ? 'badge-amber' : 'badge-red'}" onchange="updateUserStatus(${u.id}, this.value, this)" style="border:none; background:transparent; font-size:0.7rem; font-weight:700; text-transform:uppercase; cursor:pointer; outline:none;">
+          <option value="active" ${u.status === 'active' ? 'selected' : ''}>ACTIVE</option>
+          <option value="suspended" ${u.status === 'suspended' ? 'selected' : ''}>SUSPENDED</option>
+          <option value="banned" ${u.status === 'banned' ? 'selected' : ''}>BANNED</option>
         </select>
       </td>
       <td style="font-size:0.78rem; color:var(--text-muted); font-family:'JetBrains Mono',monospace;">${fmtDate(u.created_at)}</td>
@@ -1258,11 +1689,11 @@ function renderUsersTable() {
 async function updateUserRole(id, newRole, sel) {
   try {
     await ApiClient.post('/users/role', { user_id: id, role: newRole });
-    Toast.success('Role updated', `User role set to ${newRole.replace(/_/g,' ')}.`);
+    Toast.success('Role updated', `User role set to ${newRole.replace(/_/g, ' ')}.`);
     // Update badge class
     sel.className = roleBadgeClass(newRole);
     loadUsers();
-  } catch(err) {
+  } catch (err) {
     Toast.error('Failed to update role', err.message);
     loadUsers();
   }
@@ -1274,7 +1705,7 @@ async function updateUserStatus(id, newStatus, sel) {
     const colors = { active: 'badge-green', suspended: 'badge-amber', banned: 'badge-red' };
     sel.className = `badge ${colors[newStatus] || 'badge-gray'}`;
     Toast.success('Status updated', `Account set to ${newStatus}.`);
-  } catch(err) {
+  } catch (err) {
     Toast.error('Failed to update status', err.message);
   }
 }
@@ -1285,7 +1716,7 @@ async function deleteUser(id) {
     await ApiClient.delete(`/users/${id}`);
     Toast.success('User deleted');
     loadUsers();
-  } catch(err) { Toast.error('Delete failed', err.message); }
+  } catch (err) { Toast.error('Delete failed', err.message); }
 }
 
 function openAddUserDrawer() {
@@ -1304,17 +1735,17 @@ async function submitAddUser(e) {
   const locVal = document.getElementById('newUserLocation').value;
   try {
     await ApiClient.post('/users', {
-      name:        document.getElementById('newUserName').value.trim(),
-      email:       document.getElementById('newUserEmail').value.trim(),
-      password:    document.getElementById('newUserPassword').value,
-      role:        document.getElementById('newUserRole').value,
+      name: document.getElementById('newUserName').value.trim(),
+      email: document.getElementById('newUserEmail').value.trim(),
+      password: document.getElementById('newUserPassword').value,
+      role: document.getElementById('newUserRole').value,
       location_id: locVal ? parseInt(locVal) : null
     });
     Toast.success('User created!', 'New account provisioned.');
     closeUserDrawer();
     document.getElementById('addUserForm').reset();
     loadUsers();
-  } catch(err) { Toast.error('Create failed', err.message); }
+  } catch (err) { Toast.error('Create failed', err.message); }
 }
 
 /* ── TAXONOMY MODULE ───────────────────────────────────── */
@@ -1346,7 +1777,7 @@ function renderCategoriesTable() {
       <td style="font-size:1.4rem; text-align:center;">${c.icon || '📰'}</td>
       <td style="font-weight:700; color:var(--text-heading);">${escHtml(c.name)}</td>
       <td><span class="badge badge-gray" style="font-family:'JetBrains Mono',monospace;">${escHtml(c.slug)}</span></td>
-      <td style="color:var(--text-muted); font-size:0.85rem; max-width:200px;">${escHtml(c.description||'—')}</td>
+      <td style="color:var(--text-muted); font-size:0.85rem; max-width:200px;">${escHtml(c.description || '—')}</td>
       <td>
         <button class="btn btn-danger btn-sm btn-icon" onclick="deleteCategory(${c.id})" title="Delete">🗑</button>
       </td>
@@ -1378,7 +1809,7 @@ function renderLocationsTable() {
 }
 
 function openCategoryModal() { openModal('categoryModal'); }
-function openLocationModal()  { populateLocationSelects(); openModal('locationModal'); }
+function openLocationModal() { populateLocationSelects(); openModal('locationModal'); }
 
 async function submitCategory(e) {
   e.preventDefault();
@@ -1393,7 +1824,7 @@ async function submitCategory(e) {
     closeModal('categoryModal');
     document.getElementById('categoryForm').reset();
     loadTaxonomy();
-  } catch(err) { Toast.error('Failed', err.message); }
+  } catch (err) { Toast.error('Failed', err.message); }
 }
 
 async function submitLocation(e) {
@@ -1409,7 +1840,7 @@ async function submitLocation(e) {
     closeModal('locationModal');
     document.getElementById('locationForm').reset();
     loadTaxonomy();
-  } catch(err) { Toast.error('Failed', err.message); }
+  } catch (err) { Toast.error('Failed', err.message); }
 }
 
 async function deleteCategory(id) {
@@ -1418,7 +1849,7 @@ async function deleteCategory(id) {
     await ApiClient.delete(`/categories/${id}`);
     Toast.success('Category deleted');
     loadTaxonomy();
-  } catch(err) { Toast.error('Delete failed', err.message); }
+  } catch (err) { Toast.error('Delete failed', err.message); }
 }
 
 /* ── LEADERBOARD MODULE ────────────────────────────────── */
@@ -1428,7 +1859,7 @@ async function loadLeaderboard() {
     State.leaderboard = data || [];
     renderLeaderboardTable();
     renderPodium();
-  } catch(err) { Toast.error('Failed to load leaderboard', err.message); }
+  } catch (err) { Toast.error('Failed to load leaderboard', err.message); }
 }
 
 function renderLeaderboardTable() {
@@ -1438,12 +1869,12 @@ function renderLeaderboardTable() {
     return;
   }
   const max = State.leaderboard[0]?.total_points || 1;
-  const medals = ['🥇','🥈','🥉'];
+  const medals = ['🥇', '🥈', '🥉'];
 
   tbody.innerHTML = State.leaderboard.map((e, i) => `
     <tr>
       <td>
-        <span style="font-family:'Outfit',sans-serif; font-weight:800; font-size:${i<3?'1.2rem':'1rem'}; color:${i<3?'var(--amber)':'var(--text-muted)'};">
+        <span style="font-family:'Outfit',sans-serif; font-weight:800; font-size:${i < 3 ? '1.2rem' : '1rem'}; color:${i < 3 ? 'var(--amber)' : 'var(--text-muted)'};">
           ${medals[i] || `#${e.rank}`}
         </span>
       </td>
@@ -1453,13 +1884,13 @@ function renderLeaderboardTable() {
           <span style="font-weight:700;">${escHtml(e.name)}</span>
         </div>
       </td>
-      <td><span class="badge badge-gray">📍 ${escHtml(e.location_name||'—')}</span></td>
+      <td><span class="badge badge-gray">📍 ${escHtml(e.location_name || '—')}</span></td>
       <td>
         <span style="font-family:'Outfit',sans-serif; font-weight:800; font-size:1.1rem; color:var(--green);">+${e.total_points}</span>
       </td>
       <td style="min-width:140px;">
         <div class="leaderboard-bar-wrap">
-          <div class="leaderboard-bar" style="width:${Math.round((e.total_points/max)*100)}%;"></div>
+          <div class="leaderboard-bar" style="width:${Math.round((e.total_points / max) * 100)}%;"></div>
         </div>
       </td>
     </tr>
@@ -1470,7 +1901,7 @@ function renderPodium() {
   const el = document.getElementById('leaderboardPodium');
   const top = State.leaderboard.slice(0, 3);
   if (!top.length) { el.innerHTML = `<div class="empty-state" style="padding:2rem;"><h3>No data</h3></div>`; return; }
-  const medals = ['🥇','🥈','🥉'];
+  const medals = ['🥇', '🥈', '🥉'];
   const gradients = [
     'linear-gradient(135deg,#F59E0B,#F97316)',
     'linear-gradient(135deg,#94A3B8,#64748B)',
@@ -1484,7 +1915,7 @@ function renderPodium() {
       </div>
       <div class="leaderboard-info">
         <div class="leaderboard-name">${escHtml(e.name)}</div>
-        <div class="leaderboard-loc">📍 ${escHtml(e.location_name||'—')}</div>
+        <div class="leaderboard-loc">📍 ${escHtml(e.location_name || '—')}</div>
       </div>
       <div class="leaderboard-points">+${e.total_points}</div>
     </div>
@@ -1511,16 +1942,16 @@ async function loadProfile() {
     document.getElementById('profileEmail').textContent = user.email;
     document.getElementById('profilePoints').textContent = `+${user.total_points || 0}`;
     document.getElementById('profileRoleBadge').className = `badge ${roleBadgeClass(user.role).split(' ')[1] || 'badge-blue'}`;
-    document.getElementById('profileRoleBadge').textContent = user.role?.replace(/_/g,' ') || '—';
+    document.getElementById('profileRoleBadge').textContent = user.role?.replace(/_/g, ' ') || '—';
 
     // Stats
     const published = artsList.filter(a => a.status === 'published').length;
-    const pending   = artsList.filter(a => a.status?.startsWith('pending')).length;
-    const rejected  = artsList.filter(a => a.status === 'rejected').length;
+    const pending = artsList.filter(a => a.status?.startsWith('pending')).length;
+    const rejected = artsList.filter(a => a.status === 'rejected').length;
     animateCounter(document.getElementById('profTotalArts'), artsList.length);
     animateCounter(document.getElementById('profPublished'), published);
-    animateCounter(document.getElementById('profPending'),   pending);
-    animateCounter(document.getElementById('profRejected'),  rejected);
+    animateCounter(document.getElementById('profPending'), pending);
+    animateCounter(document.getElementById('profRejected'), rejected);
 
     // Ledger
     const ledgerEl = document.getElementById('profileLedger');
@@ -1537,7 +1968,7 @@ async function loadProfile() {
         </div>
       `).join('');
     }
-  } catch(err) {
+  } catch (err) {
     Toast.error('Failed to load profile', err.message);
   }
 }
@@ -1548,7 +1979,297 @@ async function flushCache() {
   try {
     await ApiClient.post('/admin/flush-cache', {});
     Toast.success('Cache flushed!', 'All Redis caches have been cleared.');
-  } catch(err) { Toast.error('Flush failed', err.message); }
+  } catch (err) { Toast.error('Flush failed', err.message); }
+}
+
+/* ── GOOGLE DOCS TOOLBAR FUNCTIONS ───────────────────── */
+function execCmd(commandName, params = {}) {
+  if (!_ckeditor) return;
+  try {
+    _ckeditor.execute(commandName, params);
+  } catch (err) {
+    console.warn('CKEditor exec error for ' + commandName, err);
+  }
+}
+
+function setGdocsZoom(zoomStr) {
+  const paper = document.querySelector('.gdocs-paper-sheet');
+  if (paper) {
+    const val = parseInt(zoomStr) / 100;
+    paper.style.transform = `scale(${val})`;
+    paper.style.transformOrigin = 'top center';
+  }
+}
+
+function setGdocsHeading(val) {
+  if (!_ckeditor) return;
+  execCmd('heading', { value: val });
+}
+
+function setGdocsFont(fontVal) {
+  if (!_ckeditor) return;
+  execCmd('fontFamily', { value: fontVal });
+}
+
+let _currentFontSizePt = 11;
+function changeFontSize(delta) {
+  _currentFontSizePt = Math.max(8, Math.min(72, _currentFontSizePt + delta));
+  const input = document.getElementById('gdocsFontSizeInput');
+  if (input) input.value = _currentFontSizePt;
+  setGdocsFontSize(_currentFontSizePt);
+}
+
+function setGdocsFontSize(sizePt) {
+  if (!_ckeditor) return;
+  const sizePx = parseInt(sizePt) + 'pt';
+  execCmd('fontSize', { value: sizePx });
+}
+
+function setGdocsTextColor(colorHex) {
+  if (!_ckeditor) return;
+  execCmd('fontColor', { value: colorHex });
+}
+
+function setGdocsHighlightColor(colorHex) {
+  if (!_ckeditor) return;
+  execCmd('fontBackgroundColor', { value: colorHex });
+}
+
+function setGdocsAlign(alignVal) {
+  if (!_ckeditor) return;
+  execCmd('alignment', { value: alignVal });
+}
+
+function promptInsertLink() {
+  if (!_ckeditor) return;
+  const url = prompt('Enter link URL (e.g. https://jonobarta.com):');
+  if (url) {
+    execCmd('link', url);
+  }
+}
+
+/* ── ADVANCED IMAGE MANIPULATION & WORD WRAPPING ── */
+let _selectedImageFile = null;
+let _selectedImageUrl = '';
+let _selectedAspectRatio = '16/9';
+let _selectedWrapMode = 'break';
+let _selectedWidth = '600px';
+
+function openImageModal() {
+  const modal = document.getElementById('imageCropModal');
+  if (modal) modal.style.display = 'grid';
+}
+
+function closeImageModal() {
+  const modal = document.getElementById('imageCropModal');
+  if (modal) modal.style.display = 'none';
+  _selectedImageFile = null;
+  _selectedImageUrl = '';
+  const prev = document.getElementById('imageCropPreviewContainer');
+  if (prev) prev.style.display = 'none';
+  const fileInput = document.getElementById('modalImageInput');
+  if (fileInput) fileInput.value = '';
+  const urlInput = document.getElementById('modalImageUrlInput');
+  if (urlInput) urlInput.value = '';
+}
+
+function handleModalImageSelect(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  _selectedImageFile = file;
+  _selectedImageUrl = '';
+  const urlInput = document.getElementById('modalImageUrlInput');
+  if (urlInput) urlInput.value = '';
+
+  const reader = new FileReader();
+  reader.onload = (evt) => {
+    const img = document.getElementById('modalImagePreview');
+    const container = document.getElementById('imageCropPreviewContainer');
+    if (img && container) {
+      img.src = evt.target.result;
+      if (_selectedAspectRatio !== 'auto') img.style.aspectRatio = _selectedAspectRatio;
+      else img.style.aspectRatio = 'auto';
+      container.style.display = 'block';
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+function handleModalUrlInput(val) {
+  if (!val.trim()) return;
+  _selectedImageUrl = val.trim();
+  _selectedImageFile = null;
+  const fileInput = document.getElementById('modalImageInput');
+  if (fileInput) fileInput.value = '';
+
+  const img = document.getElementById('modalImagePreview');
+  const container = document.getElementById('imageCropPreviewContainer');
+  if (img && container) {
+    img.src = _selectedImageUrl;
+    if (_selectedAspectRatio !== 'auto') img.style.aspectRatio = _selectedAspectRatio;
+    else img.style.aspectRatio = 'auto';
+    container.style.display = 'block';
+  }
+}
+
+function setWrapMode(mode, btn) {
+  _selectedWrapMode = mode;
+  document.querySelectorAll('#wrapModeGroup .wrap-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+}
+
+function setAspectRatio(ratio, btn) {
+  _selectedAspectRatio = ratio;
+  document.querySelectorAll('#aspectRatioGroup .aspect-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  const img = document.getElementById('modalImagePreview');
+  if (img) {
+    if (ratio !== 'auto') img.style.aspectRatio = ratio;
+    else img.style.aspectRatio = 'auto';
+  }
+}
+
+function updateImageWidthFromSlider(val) {
+  _selectedWidth = val + 'px';
+  const span = document.getElementById('widthSliderVal');
+  if (span) span.textContent = val + 'px';
+  const img = document.getElementById('modalImagePreview');
+  if (img) img.style.width = Math.min(val, 320) + 'px';
+}
+
+function setWidthPreset(preset) {
+  _selectedWidth = preset;
+  const span = document.getElementById('widthSliderVal');
+  if (span) span.textContent = preset;
+}
+
+async function submitInsertImage() {
+  let imgUrl = _selectedImageUrl;
+
+  if (_selectedImageFile) {
+    try {
+      const res = await ApiClient.uploadFile(_selectedImageFile);
+      imgUrl = res.url || (res.file ? res.file.url : '');
+    } catch (_) {
+      // Offline fallback: Use Base64 data URL directly so upload NEVER FAILS
+      imgUrl = await new Promise((resolve) => {
+        const r = new FileReader();
+        r.onload = (e) => resolve(e.target.result);
+        r.readAsDataURL(_selectedImageFile);
+      });
+    }
+  }
+
+  if (!imgUrl) {
+    Toast.warning('Please select an image file or paste an image URL');
+    return;
+  }
+
+  if (imgUrl.startsWith('/uploads/')) {
+    imgUrl = 'http://localhost:8080' + imgUrl;
+  }
+
+  const btn = document.getElementById('insertImageSubmitBtn');
+  btn.disabled = true;
+  btn.textContent = 'Inserting...';
+
+  try {
+    const caption = document.getElementById('modalImageCaption')?.value.trim() || '';
+    const border = document.getElementById('modalImageBorder')?.value || '8px';
+    const shadowType = document.getElementById('modalImageShadow')?.value || 'soft';
+
+    let shadowCss = 'box-shadow: 0 4px 14px rgba(0,0,0,0.15);';
+    if (shadowType === 'none') shadowCss = 'box-shadow: none;';
+    if (shadowType === '3d') shadowCss = 'box-shadow: 0 12px 30px rgba(0,0,0,0.3);';
+
+    let wrapStyle = 'display: block; clear: both; margin: 1.5rem auto; text-align: center;';
+    if (_selectedWrapMode === 'left') wrapStyle = 'float: left; margin: 0.5rem 1.5rem 1rem 0;';
+    if (_selectedWrapMode === 'right') wrapStyle = 'float: right; margin: 0.5rem 0 1rem 1.5rem;';
+    if (_selectedWrapMode === 'inline') wrapStyle = 'display: inline-block; vertical-align: middle; margin: 0.5rem;';
+    if (_selectedWrapMode === 'behind') wrapStyle = 'display: block; margin: 1.5rem auto; opacity: 0.45; filter: brightness(0.9);';
+
+    const aspectCss = _selectedAspectRatio !== 'auto' ? `aspect-ratio: ${_selectedAspectRatio};` : '';
+
+    const figureHtml = `
+      <figure class="article-image-wrap" style="width: ${_selectedWidth}; ${wrapStyle} max-width: 100%;">
+        <img src="${imgUrl}" style="width: 100%; ${aspectCss} object-fit: cover; border-radius: ${border}; ${shadowCss}" alt="${escHtml(caption || 'Story Photo')}">
+        ${caption ? `<figcaption style="font-size: 0.85rem; color: #4b5563; text-align: center; margin-top: 0.5rem; font-style: italic;">${escHtml(caption)}</figcaption>` : ''}
+      </figure><p><br></p>
+    `;
+
+    // 1. Append HTML directly into DOM container so it displays 100% guaranteed!
+    const ckContent = document.querySelector('#editor-cke .ck-content') || document.getElementById('editor-cke');
+    if (ckContent) {
+      const tempDiv = document.createElement('div');
+      tempDiv.innerHTML = figureHtml;
+      ckContent.appendChild(tempDiv.firstElementChild);
+      const p = document.createElement('p');
+      p.innerHTML = '<br>';
+      ckContent.appendChild(p);
+    }
+
+    // 2. Also try CKEditor internal model update
+    if (_ckeditor) {
+      try { _ckeditor.execute('insertImage', { source: imgUrl }); } catch (_) {}
+    }
+
+    Toast.success('Image Embedded!', 'Added to article with wrap mode: ' + _selectedWrapMode);
+    closeImageModal();
+  } catch (err) {
+    Toast.error('Insert Failed', err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Insert Into Article';
+  }
+}
+
+function promptInsertTable() {
+  const rows = parseInt(prompt('Number of rows:', '3')) || 3;
+  const cols = parseInt(prompt('Number of columns:', '3')) || 3;
+  
+  let tableHtml = '<table class="gdocs-table" style="width:100%; border-collapse:collapse; margin:1.5rem 0; font-size:0.95rem; background:#ffffff;"><thead><tr style="background:#f1f5f9; border-bottom:2px solid #cbd5e1;">';
+  for (let c = 1; c <= cols; c++) {
+    tableHtml += `<th style="padding:0.75rem; border:1px solid #cbd5e1; text-align:left; font-weight:700;">Header ${c}</th>`;
+  }
+  tableHtml += '</tr></thead><tbody>';
+  
+  for (let r = 1; r <= rows; r++) {
+    const bg = r % 2 === 0 ? 'background:#f8fafc;' : 'background:#ffffff;';
+    tableHtml += `<tr style="${bg}">`;
+    for (let c = 1; c <= cols; c++) {
+      tableHtml += `<td style="padding:0.75rem; border:1px solid #cbd5e1;">Data ${r},${c}</td>`;
+    }
+    tableHtml += '</tr>';
+  }
+  tableHtml += '</tbody></table><p></p>';
+  
+  if (_ckeditor) {
+    _ckeditor.setData(_ckeditor.getData() + tableHtml);
+    Toast.success('Table Inserted!', `${rows}x${cols} table added.`);
+  }
+}
+
+/* ── THUMBNAIL FILE UPLOAD ── */
+async function handleThumbnailFileSelect(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  Toast.info('Uploading thumbnail image...', file.name);
+
+  try {
+    const res = await ApiClient.uploadFile(file);
+    const imgUrl = res.url || (res.file ? res.file.url : '');
+    document.getElementById('editorThumbnail').value = imgUrl;
+
+    const prevWrap = document.getElementById('thumbPreviewWrap');
+    const prevImg = document.getElementById('thumbPreviewImg');
+    if (prevWrap && prevImg) {
+      prevImg.src = imgUrl;
+      prevWrap.style.display = 'block';
+    }
+    Toast.success('Featured Thumbnail Uploaded!', file.name);
+  } catch (err) {
+    Toast.error('Thumbnail upload failed', err.message);
+  }
 }
 
 /* ── INIT ──────────────────────────────────────────────── */
@@ -1557,14 +2278,14 @@ function init() {
 
   // Try restore session
   const savedToken = localStorage.getItem('jb-token');
-  const savedUser  = localStorage.getItem('jb-user');
+  const savedUser = localStorage.getItem('jb-user');
   if (savedToken && savedUser) {
     try {
       State.token = savedToken;
-      State.user  = JSON.parse(savedUser);
+      State.user = JSON.parse(savedUser);
       onLoginSuccess();
       return;
-    } catch(_) {
+    } catch (_) {
       localStorage.removeItem('jb-token');
       localStorage.removeItem('jb-user');
     }

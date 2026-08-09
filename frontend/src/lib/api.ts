@@ -1,5 +1,4 @@
-/* Article interface — extended */
-export const API_BASE = typeof window !== 'undefined' ? '/api/v1' : 'http://localhost:8080/api/v1';
+export const API_BASE = 'http://localhost:8080/api/v1';
 
 export interface Article {
   id: number;
@@ -132,8 +131,29 @@ const EDITORIAL_IMAGES = [
   'https://images.unsplash.com/photo-1607861716497-e65ab29fc7ac?auto=format&fit=crop&w=1200&q=80',
 ];
 
-export function getArticleImage(id: number): string {
+export function getArticleImage(id: number, thumbnailUrl?: string): string {
+  if (thumbnailUrl && thumbnailUrl.trim()) {
+    const url = thumbnailUrl.trim();
+    if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:image/')) {
+      return url;
+    }
+    if (url.startsWith('/')) {
+      return `http://localhost:8080${url}`;
+    }
+    return `http://localhost:8080/${url}`;
+  }
   return EDITORIAL_IMAGES[(id - 1) % EDITORIAL_IMAGES.length];
+}
+
+export function formatArticleContent(content?: string): string {
+  if (!content) return '<p>কোনো তথ্য পাওয়া যায়নি।</p>';
+  return content
+    .replace(/<div class="ck-widget__resizer"[^>]*>[\s\S]*?<\/div>/gi, '')
+    .replace(/<div class="ck-size-view"[^>]*>[\s\S]*?<\/div>/gi, '')
+    .replace(/<span class="ck-file-dialog-button"[^>]*>[\s\S]*?<\/span>/gi, '')
+    .replace(/<svg[^>]*>[\s\S]*?<\/svg>/gi, '')
+    .replace(/src=["']\/(uploads\/[^"']+)["']/g, 'src="http://localhost:8080/$1"')
+    .replace(/src=["'](uploads\/[^"']+)["']/g, 'src="http://localhost:8080/$1"');
 }
 
 /* ── Utility helpers ────────────────────────────────────── */

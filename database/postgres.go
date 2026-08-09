@@ -49,9 +49,18 @@ func runMigrations(db *sql.DB) error {
 	END $$;
 
 	DO $$ BEGIN
-		CREATE TYPE article_status AS ENUM ('draft', 'pending_thana', 'pending_district', 'published', 'rejected');
+		CREATE TYPE article_status AS ENUM ('draft', 'pending_thana', 'pending_district', 'published', 'rejected', 'in_progress', 'submitted', 'archived');
 	EXCEPTION
-		WHEN duplicate_object THEN null;
+		WHEN duplicate_object THEN
+			BEGIN
+				ALTER TYPE article_status ADD VALUE IF NOT EXISTS 'in_progress';
+			EXCEPTION WHEN duplicate_object THEN END;
+			BEGIN
+				ALTER TYPE article_status ADD VALUE IF NOT EXISTS 'submitted';
+			EXCEPTION WHEN duplicate_object THEN END;
+			BEGIN
+				ALTER TYPE article_status ADD VALUE IF NOT EXISTS 'archived';
+			EXCEPTION WHEN duplicate_object THEN END;
 	END $$;
 
 	CREATE TABLE IF NOT EXISTS categories (
@@ -103,6 +112,13 @@ func runMigrations(db *sql.DB) error {
 	);
 
 	ALTER TABLE articles ADD COLUMN IF NOT EXISTS category_id INT REFERENCES categories(id) ON DELETE SET NULL;
+	ALTER TABLE articles ADD COLUMN IF NOT EXISTS headline VARCHAR(255) DEFAULT '';
+	ALTER TABLE articles ADD COLUMN IF NOT EXISTS sub_headline VARCHAR(500) DEFAULT '';
+	ALTER TABLE articles ADD COLUMN IF NOT EXISTS seo_title VARCHAR(255) DEFAULT '';
+	ALTER TABLE articles ADD COLUMN IF NOT EXISTS seo_description TEXT DEFAULT '';
+	ALTER TABLE articles ADD COLUMN IF NOT EXISTS slug VARCHAR(255) DEFAULT '';
+	ALTER TABLE articles ADD COLUMN IF NOT EXISTS thumbnail_url VARCHAR(500) DEFAULT '';
+	ALTER TABLE articles ADD COLUMN IF NOT EXISTS tags JSONB DEFAULT '[]'::jsonb;
 
 	CREATE INDEX IF NOT EXISTS idx_articles_status_location ON articles(status, location_id);
 	CREATE INDEX IF NOT EXISTS idx_articles_author_id ON articles(author_id);
@@ -176,12 +192,13 @@ func seedInitialData(db *sql.DB) error {
 		defaultCats := []struct {
 			name, slug, icon, desc string
 		}{
-			{"National", "national", "🔴", "National Bangladesh news and developments."},
-			{"Politics", "politics", "🏛️", "Government policies, parliamentary updates, and governance."},
-			{"Economy", "economy", "📈", "Trade, business, banking, and market trends."},
-			{"Technology", "technology", "💻", "Digital Bangladesh, IT infrastructure, and innovation."},
-			{"Sports", "sports", "⚽", "Cricket, football, and international athletics."},
-			{"Culture", "culture", "🎨", "Art, heritage, literature, and lifestyle."},
+			{"জাতীয় (National)", "national", "🔴", "বাংলাদেশের জাতীয় খবর ও সর্বশেষ আপডেট।"},
+			{"রাজনীতি (Politics)", "politics", "🏛️", "সরকারি নীতি, সংসদীয় সংবাদ ও রাজনৈতিক আপডেট।"},
+			{"অর্থনীতি (Economy)", "economy", "📈", "বাণিজ্য, ব্যবসা, ব্যাংকিং ও বাজার পরিস্থিতি।"},
+			{"তথ্যপ্রযুক্তি (Tech)", "technology", "💻", "ডিজিটাল বাংলাদেশ, আইটি অবকাঠামো ও উদ্ভাবন।"},
+			{"খেলাধুলা (Sports)", "sports", "⚽", "ক্রিকেট, ফুটবল ও আন্তর্জাতিক ক্রীড়া সংবাদ।"},
+			{"সারাদেশ (District)", "district", "📍", "দেশের ৬৪ জেলা ও সকল থানার মাঠপর্যায়ের খবর।"},
+			{"বিনোদন (Culture)", "entertainment", "🎬", "চলচ্চিত্র, নাটক, সাহিত্য ও বিনোদন জগত।"},
 		}
 		for _, c := range defaultCats {
 			_, _ = db.Exec("INSERT INTO categories (name, slug, icon, description) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING",
@@ -265,69 +282,6 @@ func seedInitialData(db *sql.DB) error {
 			"System Administrator", "admin@example.com", string(hash), "admin", 500)
 		if err == nil {
 			log.Println("[PostgreSQL] User admin@example.com created successfully.")
-		}
-	}
-
-	// Seed Published Articles for all Categories if article count is low
-	var artCount int
-	_ = db.QueryRow("SELECT COUNT(*) FROM articles").Scan(&artCount)
-	if artCount < 5 {
-		log.Println("[PostgreSQL] Seeding published news articles across all categories...")
-		var adminID int
-		_ = db.QueryRow("SELECT id FROM users WHERE role = 'admin' LIMIT 1").Scan(&adminID)
-		var dhanmondiID int
-		_ = db.QueryRow("SELECT id FROM locations WHERE name = 'Dhanmondi' LIMIT 1").Scan(&dhanmondiID)
-		if dhanmondiID == 0 {
-			dhanmondiID = 1
-		}
-
-		sampleArticles := []struct {
-			title, content string
-			catID, locID   int
-		}{
-			{
-				title:   "Dhaka Metro Rail Line Expansion Reaches New Milestone in Urban Mobility",
-				content: "The Dhaka Mass Transit Company Limited announced today that the MRT Line-6 extension has completed structural testing, shortening travel times across the capital. Engineers confirmed that safety audits were signed off yesterday.",
-				catID:   1, // National
-				locID:   dhanmondiID,
-			},
-			{
-				title:   "Parliament Approves Digital Infrastructure Governance Reform Act",
-				content: "Lawmakers in Dhaka unanimously passed the updated Digital Governance Bill, establishing modern oversight frameworks for data protection, broadband expansion, and electronic public services nationwide.",
-				catID:   2, // Politics
-				locID:   dhanmondiID,
-			},
-			{
-				title:   "Bangladesh Export Revenues Cross New Quarterly Financial Target",
-				content: "Official trade figures released by the Export Promotion Bureau show a 14.8% surge in ready-made garment exports, boosted by high European demand and upgraded factory automation.",
-				catID:   3, // Economy
-				locID:   dhanmondiID,
-			},
-			{
-				title:   "National AI & High-Performance Cloud Data Hub Launched in Saver",
-				content: "State Minister for ICT inaugurated a state-of-the-art supercomputing facility designed to empower local software engineers, AI researchers, and university tech incubators across Bangladesh.",
-				catID:   4, // Technology
-				locID:   dhanmondiID,
-			},
-			{
-				title:   "Tigers Secure Thrilling ODI Series Victory in Final Overs Match",
-				content: "The Bangladesh National Cricket Team delivered an unforgettable performance under pressure, bowling out opposition batsmen in the final over to seal the series 2-1 before a roaring home crowd.",
-				catID:   5, // Sports
-				locID:   dhanmondiID,
-			},
-			{
-				title:   "Ekushey Book Fair Celebrates Bengal Heritage & Contemporary Literature",
-				content: "Thousands of book lovers gathered at Bangla Academy premises as publishers unveiled hundreds of new Bengali fiction, poetry, and historical archives during the national cultural festival.",
-				catID:   6, // Culture
-				locID:   dhanmondiID,
-			},
-		}
-
-		for _, sa := range sampleArticles {
-			_, _ = db.Exec(`
-				INSERT INTO articles (title, content, status, author_id, location_id, category_id, created_at, updated_at)
-				VALUES ($1, $2, 'published', $3, $4, $5, NOW(), NOW())
-			`, sa.title, sa.content, adminID, sa.locID, sa.catID)
 		}
 	}
 

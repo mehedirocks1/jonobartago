@@ -3,13 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Jonobarta Control Desk — Hyperlocal Publishing Platform</title>
+  <title>Jonobarta Quintype Desk — Premium Publishing Platform</title>
   <meta name="description" content="Jonobarta Editorial Control Desk — Manage articles, journalist applications, users and content for Bangladesh's hyperlocal news platform.">
-  <link rel="stylesheet" href="/css/admin.css">
-  <!-- CKEditor 5 Decoupled Document Editor -->
-  <link rel="stylesheet" href="https://cdn.ckeditor.com/ckeditor5/41.4.2/decoupled-document/ckeditor.css">
-  <!-- Document Fonts -->
-  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/admin.css?v=21">
+  <!-- Bangla & English Document Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@400;600;700&family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800;900&display=swap" rel="stylesheet">
 </head>
 <body>
 
@@ -25,7 +23,7 @@
     <h1 class="login-title">Control Desk</h1>
     <p class="login-sub">Sign in to access your editorial workspace</p>
 
-    <form id="loginForm">
+    <form id="loginForm" onsubmit="handleLoginSubmit(event)">
       <div class="form-group">
         <label class="form-label" for="loginEmail">Email Address</label>
         <input type="email" id="loginEmail" class="form-input" value="admin@example.com" placeholder="your@email.com" required autocomplete="username">
@@ -42,10 +40,10 @@
     <div class="divider"></div>
     <p class="text-muted text-center mb-1">Quick access presets:</p>
     <div class="login-presets">
-      <button class="login-preset-btn" onclick="loginPreset('admin@example.com','admin123')">⚙️ Admin</button>
-      <button class="login-preset-btn" onclick="loginPreset('thana.manager@jonobarta.com','manager123')">🏘️ Thana Manager</button>
-      <button class="login-preset-btn" onclick="loginPreset('district.manager@jonobarta.com','manager123')">🏙️ District Manager</button>
-      <button class="login-preset-btn" onclick="loginPreset('journalist@jonobarta.com','reporter123')">✍️ Journalist</button>
+      <button type="button" class="login-preset-btn" onclick="loginPreset('admin@example.com','admin123')">⚙️ Admin</button>
+      <button type="button" class="login-preset-btn" onclick="loginPreset('thana.manager@jonobarta.com','manager123')">🏘️ Thana Manager</button>
+      <button type="button" class="login-preset-btn" onclick="loginPreset('district.manager@jonobarta.com','manager123')">🏙️ District Manager</button>
+      <button type="button" class="login-preset-btn" onclick="loginPreset('journalist@jonobarta.com','reporter123')">✍️ Journalist</button>
     </div>
   </div>
 </div>
@@ -61,75 +59,107 @@
       <div class="sidebar-brand-logo">J</div>
       <div>
         <div class="sidebar-brand-name">Jonobarta</div>
-        <div class="sidebar-brand-sub">Editorial Desk</div>
+        <div class="sidebar-brand-sub">Newsroom</div>
       </div>
       <button class="sidebar-toggle" id="sidebarToggle" title="Collapse sidebar">◀</button>
     </div>
 
     <nav class="sidebar-nav" id="sidebarNav">
-      <!-- Universal -->
-      <div class="sidebar-section-label">Main</div>
+      <!-- NEWSROOM -->
       <button class="sidebar-item active" data-panel="dashboard" onclick="navigate('dashboard')">
         <span class="sidebar-item-icon">📊</span>
         <span class="sidebar-item-text">Dashboard</span>
       </button>
 
-      <!-- Journalist view -->
-      <div class="sidebar-section-label" id="navWriteSection">Write</div>
-      <button class="sidebar-item" data-panel="editor" onclick="navigate('editor')" id="navEditor">
-        <span class="sidebar-item-icon">✍️</span>
-        <span class="sidebar-item-text">Write Article</span>
+      <!-- STORIES GROUP -->
+      <div class="sidebar-group">
+        <button class="sidebar-item" data-panel="articledesk" onclick="navigate('articledesk')">
+          <span class="sidebar-item-icon">📰</span>
+          <span class="sidebar-item-text">Stories</span>
+        </button>
+        <div class="sidebar-subnav">
+          <button class="sidebar-subitem" onclick="navigate('editor')">✍ New Story</button>
+          <button class="sidebar-subitem" onclick="navigate('articledesk','all')">All Stories</button>
+          <button class="sidebar-subitem" onclick="navigate('articledesk','my')">My Stories</button>
+          <button class="sidebar-subitem" onclick="navigate('articledesk','draft')">Drafts</button>
+          <button class="sidebar-subitem" onclick="navigate('articledesk','pending')">In Review</button>
+          <button class="sidebar-subitem" onclick="navigate('articledesk','scheduled')">Scheduled</button>
+          <button class="sidebar-subitem" onclick="navigate('articledesk','published')">Published</button>
+        </div>
+      </div>
+
+      <!-- EDITORIAL GROUP -->
+      <div class="sidebar-group">
+        <button class="sidebar-item" data-panel="editorial" onclick="navigate('editorial')">
+          <span class="sidebar-item-icon">⚡</span>
+          <span class="sidebar-item-text">Editorial</span>
+        </button>
+        <div class="sidebar-subnav">
+          <button class="sidebar-subitem" onclick="navigate('editorial','assignments')">Assignments</button>
+          <button class="sidebar-subitem" onclick="navigate('editorial','calendar')">Planning Calendar</button>
+          <button class="sidebar-subitem" onclick="navigate('editorial','workflow')">Workflow</button>
+          <button class="sidebar-subitem" onclick="navigate('editorial','breaking')">Breaking News</button>
+        </div>
+      </div>
+
+      <button class="sidebar-item" data-panel="collections" onclick="navigate('collections')">
+        <span class="sidebar-item-icon">📚</span>
+        <span class="sidebar-item-text">Collections</span>
       </button>
-      <button class="sidebar-item" data-panel="myarticles" onclick="navigate('myarticles')" id="navMyArticles">
-        <span class="sidebar-item-icon">📄</span>
-        <span class="sidebar-item-text">My Articles</span>
+      
+      <button class="sidebar-item" data-panel="media" onclick="navigate('media')">
+        <span class="sidebar-item-icon">🖼</span>
+        <span class="sidebar-item-text">Media</span>
       </button>
 
-      <!-- Staff + Admin -->
-      <div class="sidebar-section-label" id="navEditorialSection">Editorial</div>
-      <button class="sidebar-item" data-panel="articledesk" onclick="navigate('articledesk')" id="navArticleDesk">
-        <span class="sidebar-item-icon">📰</span>
-        <span class="sidebar-item-text">Article Desk</span>
-        <span class="sidebar-badge" id="pendingBadge">0</span>
+      <button class="sidebar-item" data-panel="authors" onclick="navigate('authors')">
+        <span class="sidebar-item-icon">✍</span>
+        <span class="sidebar-item-text">Authors</span>
       </button>
+
+      <button class="sidebar-item" data-panel="taxonomy" onclick="navigate('taxonomy')" id="navTaxonomy">
+        <span class="sidebar-item-icon">📁</span>
+        <span class="sidebar-item-text">Sections</span>
+      </button>
+
+      <button class="sidebar-item" data-panel="tags" onclick="navigate('tags')">
+        <span class="sidebar-item-icon">🏷</span>
+        <span class="sidebar-item-text">Tags</span>
+      </button>
+
+      <button class="sidebar-item" data-panel="seo" onclick="navigate('seo')">
+        <span class="sidebar-item-icon">🔎</span>
+        <span class="sidebar-item-text">SEO</span>
+      </button>
+
+      <button class="sidebar-item" data-panel="analytics" onclick="navigate('analytics')">
+        <span class="sidebar-item-icon">📈</span>
+        <span class="sidebar-item-text">Analytics</span>
+      </button>
+
+      <button class="sidebar-item" data-panel="ads" onclick="navigate('ads')">
+        <span class="sidebar-item-icon">💰</span>
+        <span class="sidebar-item-text">Advertisements</span>
+      </button>
+
+      <div class="sidebar-section-label">Admin</div>
+      
+      <button class="sidebar-item" data-panel="users" onclick="navigate('users')" id="navUsers">
+        <span class="sidebar-item-icon">👥</span>
+        <span class="sidebar-item-text">Users & Roles</span>
+      </button>
+
       <button class="sidebar-item" data-panel="applications" onclick="navigate('applications')" id="navApplications">
         <span class="sidebar-item-icon">📝</span>
         <span class="sidebar-item-text">Applications</span>
         <span class="sidebar-badge" id="appsBadge">0</span>
       </button>
 
-      <!-- Admin only -->
-      <div class="sidebar-section-label" id="navAdminSection">Admin</div>
-      <button class="sidebar-item" data-panel="users" onclick="navigate('users')" id="navUsers">
-        <span class="sidebar-item-icon">👥</span>
-        <span class="sidebar-item-text">User Management</span>
-      </button>
-      <button class="sidebar-item" data-panel="taxonomy" onclick="navigate('taxonomy')" id="navTaxonomy">
-        <span class="sidebar-item-icon">🏷️</span>
-        <span class="sidebar-item-text">Categories & Locations</span>
-      </button>
-
-      <!-- Universal bottom -->
-      <div class="sidebar-section-label">More</div>
-      <button class="sidebar-item" data-panel="leaderboard" onclick="navigate('leaderboard')">
-        <span class="sidebar-item-icon">🏆</span>
-        <span class="sidebar-item-text">Leaderboard</span>
-      </button>
-      <button class="sidebar-item" data-panel="profile" onclick="navigate('profile')">
-        <span class="sidebar-item-icon">👤</span>
-        <span class="sidebar-item-text">My Profile</span>
+      <button class="sidebar-item" data-panel="settings" onclick="navigate('settings')">
+        <span class="sidebar-item-icon">⚙</span>
+        <span class="sidebar-item-text">Settings</span>
       </button>
     </nav>
-
-    <div class="sidebar-footer">
-      <div class="sidebar-user">
-        <div class="sidebar-avatar" id="sidebarAvatar">U</div>
-        <div class="sidebar-user-info">
-          <div class="sidebar-user-name" id="sidebarName">User</div>
-          <div class="sidebar-user-role" id="sidebarRole">Role</div>
-        </div>
-      </div>
-    </div>
   </aside>
 
   <!-- MAIN CONTENT -->
@@ -139,9 +169,20 @@
     <header class="topbar">
       <button class="sidebar-toggle" id="mobileMenuBtn" style="display:none;" onclick="toggleMobileSidebar()">☰</button>
       <div class="topbar-title" id="topbarTitle">Dashboard</div>
+      <div class="topbar-search">
+        <span class="search-icon">🔍</span>
+        <input type="text" placeholder="Search stories, media, or authors...">
+      </div>
       <div class="topbar-actions">
+        <button class="btn btn-ghost btn-icon" title="Notifications">🔔</button>
         <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="Toggle theme">☀️</button>
-        <button class="btn btn-ghost btn-sm" onclick="handleLogout()">Logout</button>
+        <a href="http://localhost:3000" target="_blank" class="btn btn-outline btn-sm" style="margin-left:0.5rem; text-decoration:none; display:inline-flex; align-items:center; gap:0.35rem;">🌐 Public Portal (Port 3000) ↗</a>
+        
+        <div class="topbar-user" onclick="navigate('profile')" style="cursor:pointer; display:flex; align-items:center; gap:0.5rem; margin-left:0.5rem;">
+          <div class="sidebar-avatar" id="topbarAvatar" style="width:32px; height:32px; font-size:14px;">U</div>
+          <span id="topbarName" style="font-weight:600; font-size:0.9rem;">Mehedi</span>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="handleLogout()" style="margin-left:0.5rem;">Logout</button>
       </div>
     </header>
 
@@ -155,67 +196,57 @@
         <div class="page-header">
           <div class="page-header-left">
             <h1>Dashboard</h1>
-            <p id="dashboardSubtitle">Welcome back. Here's what's happening in the newsroom.</p>
+            <p id="dashboardSubtitle">Overview of your newsroom's publishing pipeline.</p>
           </div>
           <div class="page-header-actions" id="dashboardAdminActions" style="display:none;">
             <button class="btn btn-danger btn-sm" onclick="flushCache()">⚡ Flush Redis Cache</button>
           </div>
         </div>
 
-        <!-- Stat Cards -->
-        <div class="stats-grid" id="dashboardStats">
-          <div class="stat-card blue">
-            <div class="stat-card-icon">📰</div>
-            <div class="stat-card-label">Total Articles</div>
-            <div class="stat-card-value" id="statTotalArticles">—</div>
+        <!-- Big Stat Cards for Stories -->
+        <div class="stats-grid dashboard-stats-large">
+          <div class="stat-card stat-large">
+            <div class="stat-card-label">Drafts</div>
+            <div class="stat-card-value" id="statDrafts">0</div>
           </div>
-          <div class="stat-card green">
-            <div class="stat-card-icon">✅</div>
+          <div class="stat-card stat-large amber">
+            <div class="stat-card-label">Review</div>
+            <div class="stat-card-value" id="statReview">0</div>
+          </div>
+          <div class="stat-card stat-large green">
             <div class="stat-card-label">Published</div>
-            <div class="stat-card-value" id="statPublished">—</div>
-          </div>
-          <div class="stat-card amber">
-            <div class="stat-card-icon">⏳</div>
-            <div class="stat-card-label">Pending Review</div>
-            <div class="stat-card-value" id="statPending">—</div>
-          </div>
-          <div class="stat-card purple" id="statUsersCard">
-            <div class="stat-card-icon">👥</div>
-            <div class="stat-card-label">Registered Users</div>
-            <div class="stat-card-value" id="statUsers">—</div>
-          </div>
-          <div class="stat-card teal">
-            <div class="stat-card-icon">🌟</div>
-            <div class="stat-card-label">Points Awarded</div>
-            <div class="stat-card-value" id="statPoints">—</div>
-          </div>
-          <div class="stat-card red" id="statAppsCard">
-            <div class="stat-card-icon">📝</div>
-            <div class="stat-card-label">Journalist Apps</div>
-            <div class="stat-card-value" id="statApps">—</div>
+            <div class="stat-card-value" id="statPublishedLarge">0</div>
           </div>
         </div>
-
-        <div class="flex gap-3 flex-wrap">
-          <!-- Activity Feed -->
-          <div class="card flex-1" style="min-width: 300px;">
+        
+        <div class="flex gap-4 flex-wrap" style="margin-top: 2rem;">
+          <!-- Recent Stories Table -->
+          <div class="card flex-1">
             <div class="card-header">
-              <span class="card-title">🔔 Recent Activity</span>
-              <span class="badge badge-blue" id="cacheStatusBadge">Redis: LIVE</span>
+              <span class="card-title">📰 Recent Stories</span>
+              <button class="btn btn-ghost btn-sm" onclick="navigate('articledesk')">View all</button>
             </div>
-            <div id="activityFeed">
-              <div class="empty-state">
-                <div class="empty-state-icon">📭</div>
-                <h3>No recent activity</h3>
-              </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Headline</th>
+                    <th>Author</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="recentStoriesBody">
+                  <tr><td colspan="3" style="text-align:center; padding: 2rem; color: var(--text-muted);">Loading recent stories…</td></tr>
+                </tbody>
+              </table>
             </div>
           </div>
 
           <!-- Mini Leaderboard -->
-          <div class="card" style="width: 300px; flex-shrink: 0;">
+          <div class="card" style="width: 350px; flex-shrink: 0;">
             <div class="card-header">
-              <span class="card-title">🏆 Top Journalists</span>
-              <button class="btn btn-ghost btn-sm" onclick="navigate('leaderboard')">View all</button>
+              <span class="card-title">🏆 Top Authors</span>
+              <button class="btn btn-ghost btn-sm" onclick="navigate('leaderboard')">All</button>
             </div>
             <div id="miniLeaderboard"></div>
           </div>
@@ -223,115 +254,279 @@
       </div>
 
       <!-- ================================================
-        2. WRITE ARTICLE / EDITOR PANEL
+        2. WRITE ARTICLE / GOOGLE DOCS WORKSPACE
       ================================================ -->
       <div id="panel-editor" class="panel panel-editor-fullheight">
-
-        <!-- ── DOC META BAR (file bar like Google Docs) ── -->
-        <div class="doc-meta-bar">
-          <div class="doc-meta-left">
-            <div class="doc-brand-pill">
-              <span class="doc-brand-icon">J</span>
-              <span class="doc-brand-label">Jonobarta Writer</span>
-            </div>
-            <div class="doc-meta-sep"></div>
-            <select class="doc-meta-select" id="editorCategory">
-              <option value="">&#128193; Category&hellip;</option>
-            </select>
-            <select class="doc-meta-select" id="editorLocation">
-              <option value="">&#128205; Location (Thana)&hellip;</option>
-            </select>
-          </div>
-          <div class="doc-meta-center">
-            <div class="doc-autosave" id="autosaveIndicator" style="display:none;">
-              <span class="doc-autosave-dot"></span> All changes saved
+        
+        <!-- GOOGLE DOCS TOOLBAR HEADER -->
+        <div class="gdocs-header">
+          <div class="gdocs-header-left">
+            <span class="gdocs-doc-icon">📄</span>
+            <div>
+              <div class="gdocs-doc-title-row">
+                <span style="font-weight:700; font-size:1.1rem; color:var(--text-heading);">Jonobarta Article Desk</span>
+                <span class="gdocs-save-status" id="editorSaveStatus">Cloud Sync: Saved</span>
+              </div>
             </div>
           </div>
-          <div class="doc-meta-right">
-            <span class="doc-wordcount-pill" id="docWordCountPill">0 words</span>
-            <button class="btn btn-ghost btn-sm" onclick="clearEditorDraft()" title="Clear draft">&#128465;</button>
-            <button class="btn btn-outline btn-sm" onclick="saveDraft()">&#128190; Save Draft</button>
-            <button class="btn btn-primary btn-sm" onclick="publishDraft()">&#128640; Submit</button>
+          <div class="gdocs-header-actions">
+            <button type="button" class="btn btn-outline btn-sm" onclick="saveDraft()">💾 Save Draft</button>
+            <button type="button" class="btn btn-amber btn-sm" onclick="submitForReview()">⏳ Send for Review</button>
+            <button type="button" class="btn btn-green btn-sm" onclick="publishDraft()">🚀 Publish</button>
           </div>
         </div>
 
-        <!-- ── CKEditor Toolbar (auto-injected here by CKEditor) ── -->
-        <div class="doc-cke-toolbar" id="ckeToolbarContainer"></div>
-
-        <!-- ── TITLE INPUT ── -->
-        <div class="doc-title-wrap">
-          <input type="text" class="doc-title-input" id="editorTitle"
-            placeholder="Article headline — write your story title here…"
-            maxlength="255" autocomplete="off">
-        </div>
-
-        <!-- ── DOCUMENT CANVAS ── -->
-        <div class="doc-canvas-wrap" id="docCanvasWrap">
-          <div class="doc-page" id="docPage">
-            <div id="editor-cke"></div>
+        <!-- STICKY GOOGLE DOCS FORMATTING TOOLBAR BAR -->
+        <div class="gdocs-toolbar-bar">
+          <div class="gdocs-tb-group">
+            <button type="button" class="gdocs-tb-btn" onclick="execCmd('undo')" title="Undo (Ctrl+Z)">↶</button>
+            <button type="button" class="gdocs-tb-btn" onclick="execCmd('redo')" title="Redo (Ctrl+Y)">↷</button>
+            <button type="button" class="gdocs-tb-btn" onclick="window.print()" title="Print (Ctrl+P)">🖨️</button>
+            <button type="button" class="gdocs-tb-btn" onclick="execCmd('removeFormat')" title="Clear formatting">T̸</button>
           </div>
+
+          <div class="gdocs-tb-divider"></div>
+
+          <!-- Zoom Dropdown -->
+          <select class="gdocs-tb-select" id="gdocsZoomSelect" onchange="setGdocsZoom(this.value)" title="Zoom">
+            <option value="50%">50%</option>
+            <option value="75%">75%</option>
+            <option value="100%" selected>100%</option>
+            <option value="125%">125%</option>
+            <option value="150%">150%</option>
+          </select>
+
+          <div class="gdocs-tb-divider"></div>
+
+          <!-- Style Dropdown (Heading / Normal) -->
+          <select class="gdocs-tb-select" id="gdocsStyleSelect" onchange="setGdocsHeading(this.value)" title="Styles">
+            <option value="paragraph">Normal text</option>
+            <option value="heading1">Title (Heading 1)</option>
+            <option value="heading2">Subtitle (Heading 2)</option>
+            <option value="heading3">Heading 3</option>
+          </select>
+
+          <!-- Font Family Dropdown -->
+          <select class="gdocs-tb-select" id="gdocsFontSelect" onchange="setGdocsFont(this.value)" title="Font">
+            <option value="'Noto Serif Bengali', serif" selected>Noto Serif (বাংলা)</option>
+            <option value="'Hind Siliguri', sans-serif">Hind Siliguri (বাংলা)</option>
+            <option value="Arial, sans-serif">Arial</option>
+            <option value="'Times New Roman', serif">Times New Roman</option>
+            <option value="Georgia, serif">Georgia</option>
+            <option value="'Outfit', sans-serif">Outfit</option>
+          </select>
+
+          <div class="gdocs-tb-divider"></div>
+
+          <!-- Font Size Controls (- 11 +) -->
+          <div class="gdocs-tb-group">
+            <button type="button" class="gdocs-tb-btn" onclick="changeFontSize(-1)" title="Decrease font size">−</button>
+            <input type="text" class="gdocs-tb-size-input" id="gdocsFontSizeInput" value="11" onchange="setGdocsFontSize(this.value)">
+            <button type="button" class="gdocs-tb-btn" onclick="changeFontSize(1)" title="Increase font size">+</button>
+          </div>
+
+          <div class="gdocs-tb-divider"></div>
+
+          <!-- Formatting Buttons: B I U Color Highlight -->
+          <div class="gdocs-tb-group">
+            <button type="button" class="gdocs-tb-btn" onclick="execCmd('bold')" title="Bold (Ctrl+B)"><b>B</b></button>
+            <button type="button" class="gdocs-tb-btn" onclick="execCmd('italic')" title="Italic (Ctrl+I)"><i>I</i></button>
+            <button type="button" class="gdocs-tb-btn" style="text-decoration:underline;" onclick="execCmd('underline')" title="Underline (Ctrl+U)"><u>U</u></button>
+            
+            <!-- Text Color Picker -->
+            <label class="gdocs-tb-btn" title="Text Color" style="cursor:pointer; position:relative;">
+              <span style="font-weight:bold; border-bottom:3px solid #e63946;">A</span>
+              <input type="color" style="opacity:0; position:absolute; inset:0; cursor:pointer;" onchange="setGdocsTextColor(this.value)">
+            </label>
+
+            <!-- Highlight Color Picker -->
+            <label class="gdocs-tb-btn" title="Highlight Color" style="cursor:pointer; position:relative;">
+              <span>✏️</span>
+              <input type="color" value="#fef08a" style="opacity:0; position:absolute; inset:0; cursor:pointer;" onchange="setGdocsHighlightColor(this.value)">
+            </label>
+          </div>
+
+          <div class="gdocs-tb-divider"></div>
+
+          <!-- Insert Link, Table & Insert Image -->
+          <div class="gdocs-tb-group">
+            <button type="button" class="gdocs-tb-btn" onclick="promptInsertLink()" title="Insert Link (Ctrl+K)">🔗</button>
+            <button type="button" class="gdocs-tb-btn" onclick="promptInsertTable()" title="Insert Table">📊 Table</button>
+            <button type="button" class="gdocs-tb-btn" onclick="openImageModal()" title="Insert Image & Aspect Ratio">🖼️ Image</button>
+          </div>
+
+          <div class="gdocs-tb-divider"></div>
+
+          <!-- Alignment Dropdown -->
+          <select class="gdocs-tb-select" onchange="setGdocsAlign(this.value)" title="Alignment">
+            <option value="left">≡ Left</option>
+            <option value="center">≡ Center</option>
+            <option value="right">≡ Right</option>
+            <option value="justify">≡ Justify</option>
+          </select>
+
+          <!-- Lists & Indent -->
+          <div class="gdocs-tb-group">
+            <button type="button" class="gdocs-tb-btn" onclick="execCmd('bulletedList')" title="Bulleted list">•≡</button>
+            <button type="button" class="gdocs-tb-btn" onclick="execCmd('numberedList')" title="Numbered list">1.≡</button>
+            <button type="button" class="gdocs-tb-btn" onclick="execCmd('outdent')" title="Decrease indent">⇥</button>
+            <button type="button" class="gdocs-tb-btn" onclick="execCmd('indent')" title="Increase indent">⇤</button>
+          </div>
+          
+          <div id="ckeToolbarContainer" style="display:none;"></div>
         </div>
 
+        <!-- MAIN GOOGLE DOCS CANVAS & METADATA LAYOUT -->
+        <div class="gdocs-workspace">
+          
+          <div style="display:flex; flex-direction:column; width:100%;">
+            <!-- GOOGLE DOCS RULER -->
+            <div class="gdocs-ruler">
+              <div class="gdocs-ruler-ticks">
+                <span class="ruler-marker blue-indent">▼</span>
+                <span>1</span><span>.</span><span>.</span><span>.</span>
+                <span>2</span><span>.</span><span>.</span><span>.</span>
+                <span>3</span><span>.</span><span>.</span><span>.</span>
+                <span>4</span><span>.</span><span>.</span><span>.</span>
+                <span>5</span><span>.</span><span>.</span><span>.</span>
+                <span>6</span><span>.</span><span>.</span><span>.</span>
+                <span>7</span>
+                <span class="ruler-marker blue-right-margin">▼</span>
+              </div>
+            </div>
+
+            <!-- CENTERED WHITE PAPER SHEET -->
+            <div class="gdocs-paper-sheet">
+              <!-- Document Headline Title inside the paper -->
+              <input type="text" id="editorHeadline" class="gdocs-paper-title-input" placeholder="সংবাদের প্রধান আকর্ষণীয় শিরোনাম লিখুন (Headline)..." maxlength="255" autocomplete="off">
+
+              <!-- Document Sub-headline inside the paper -->
+              <textarea class="gdocs-paper-subtitle" id="editorSubHeadline" rows="2" placeholder="সংবাদের উপ-শিরোনাম বা সংক্ষিপ্ত ভূমিকা লিখুন (Sub-headline / Excerpt)..."></textarea>
+              <div class="gdocs-paper-divider"></div>
+
+              <!-- CKEditor Editable Paper Container -->
+              <div id="editor-cke" class="gdocs-paper-editable"></div>
+            </div>
+          </div>
+
+          <!-- RIGHT SIDEBAR METADATA DRAWER -->
+          <div class="gdocs-sidebar-drawer">
+            
+            <div class="card mb-3">
+              <div class="card-header"><span class="card-title">⚙️ Story Publishing</span></div>
+              <div class="card-body">
+                <div class="mb-3">
+                  <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">STATUS: </span>
+                  <span id="editorStatusDisplay" style="font-weight: 700; color: var(--text-primary);">Draft</span>
+                </div>
+                <div class="editor-actions">
+                  <button class="btn btn-outline btn-full mb-2" onclick="saveDraft()">Save Draft</button>
+                  <button class="btn btn-amber btn-full mb-2" onclick="submitForReview()">Send for Review</button>
+                  <button class="btn btn-green btn-full" onclick="publishDraft()">Publish Article</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card mb-3">
+              <div class="card-header"><span class="card-title">🏷️ Category & Metadata</span></div>
+              <div class="card-body">
+                <div class="form-group">
+                  <label class="form-label">SECTION / CATEGORY:</label>
+                  <select class="form-select" id="editorCategory">
+                    <option value="">Select Section ▼</option>
+                  </select>
+                </div>
+                
+                <div class="form-group" style="display:none;" id="editorLocationGroup">
+                  <label class="form-label">LOCATION:</label>
+                  <select class="form-select" id="editorLocation">
+                    <option value="">Select Location ▼</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">TAGS (কমা দিয়ে আলাদা করুন):</label>
+                  <input type="text" id="editorTags" class="form-input" placeholder="বাংলাদেশ, রাজনীতি, অর্থনীতি">
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">THUMBNAIL IMAGE (ফিচার্ড ফটো):</label>
+                  <div style="display:flex; gap:0.5rem; margin-bottom:0.5rem;">
+                    <input type="file" id="thumbFileInput" accept="image/*" style="display:none;" onchange="handleThumbnailFileSelect(event)">
+                    <button type="button" class="btn btn-outline btn-sm btn-full" onclick="document.getElementById('thumbFileInput').click()">📁 Choose Image File</button>
+                  </div>
+                  <div id="thumbPreviewWrap" style="display:none; margin-bottom:0.5rem; text-align:center;">
+                    <img id="thumbPreviewImg" style="width:100%; height:120px; object-fit:cover; border-radius:var(--r-md); border:1px solid var(--border);">
+                  </div>
+                  <input type="text" id="editorThumbnail" class="form-input" placeholder="https://... (or select file above)">
+                </div>
+              </div>
+            </div>
+
+            <div class="card mb-3">
+              <div class="card-header"><span class="card-title">🔍 SEO Optimization</span></div>
+              <div class="card-body">
+                <div class="form-group">
+                  <label class="form-label">SEO Title:</label>
+                  <input type="text" id="editorSeoTitle" class="form-input" placeholder="গুগল সার্চে দেখানোর উপযোগী টাইটেল...">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Meta Description:</label>
+                  <textarea id="editorSeoDescription" class="form-textarea" rows="3" placeholder="গুগল সার্চে দেখানোর উপযোগী সংক্ষেপ..."></textarea>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">URL Slug:</label>
+                  <input type="text" id="editorSlug" class="form-input" placeholder="bangla-story-slug">
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header"><span class="card-title">🌐 Google SERP Preview</span></div>
+              <div class="card-body" style="background:#ffffff; color:#202124; border-radius:var(--r-md); padding:1rem; font-family:'Hind Siliguri',arial,sans-serif;">
+                <div style="font-size:12px; color:#202124; display:flex; align-items:center; gap:0.25rem;">
+                  <span style="font-weight:bold;">Jonobarta News</span>
+                  <span style="color:#5f6368;">› story › <span id="serpSlugPreview">bangla-story-slug</span></span>
+                </div>
+                <div id="serpTitlePreview" style="color:#1a0dab; font-size:17px; font-weight:500; line-height:1.3; margin-top:4px;">
+                  এখানে সংবাদের শিরোনাম প্রদর্শিত হবে
+                </div>
+                <div id="serpDescPreview" style="color:#4d5156; font-size:13px; line-height:1.55; margin-top:4px;">
+                  এখানে গুগল সার্চ রেজাল্টে সংবাদের সারসংক্ষেপ বিবরণী প্রদর্শিত হবে...
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
       </div>
 
       <!-- ================================================
-        3. MY ARTICLES PANEL
-      ================================================ -->
-      <div id="panel-myarticles" class="panel">
-        <div class="page-header">
-          <div class="page-header-left">
-            <h1>My Articles</h1>
-            <p>Track your submissions and their pipeline status.</p>
-          </div>
-          <div class="page-header-actions">
-            <button class="btn btn-primary" onclick="navigate('editor')">+ New Article</button>
-          </div>
-        </div>
-
-        <div class="filter-bar">
-          <button class="filter-chip active" data-filter="all" onclick="filterMyArticles('all',this)">All</button>
-          <button class="filter-chip" data-filter="draft" onclick="filterMyArticles('draft',this)">Drafts</button>
-          <button class="filter-chip" data-filter="pending_thana" onclick="filterMyArticles('pending_thana',this)">Pending Thana</button>
-          <button class="filter-chip" data-filter="pending_district" onclick="filterMyArticles('pending_district',this)">Pending District</button>
-          <button class="filter-chip" data-filter="published" onclick="filterMyArticles('published',this)">Published</button>
-          <button class="filter-chip" data-filter="rejected" onclick="filterMyArticles('rejected',this)">Rejected</button>
-        </div>
-
-        <div class="article-grid" id="myArticlesGrid">
-          <div class="empty-state">
-            <div class="empty-state-icon">📄</div>
-            <h3>No articles yet</h3>
-            <p>Click "New Article" to write your first story.</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- ================================================
-        4. ARTICLE DESK (Staff Review Queue + Admin Posts)
+        4. ARTICLE DESK (Stories)
       ================================================ -->
       <div id="panel-articledesk" class="panel">
         <div class="page-header">
           <div class="page-header-left">
-            <h1 id="articleDeskTitle">Article Desk</h1>
+            <h1 id="articleDeskTitle">Stories</h1>
             <p id="articleDeskSub">Review and manage articles in your jurisdiction.</p>
           </div>
           <div class="page-header-actions">
             <div class="search-wrap">
               <span class="search-icon">🔍</span>
-              <input type="text" class="search-input" id="articleSearch" placeholder="Search articles…" oninput="filterAdminArticlesBySearch()">
+              <input type="text" class="search-input" id="articleSearch" placeholder="Search stories…" oninput="filterAdminArticlesBySearch()">
             </div>
-            <button class="btn btn-primary btn-sm" id="adminDirectPostBtn" style="display:none;" onclick="navigate('editor')">+ Direct Post</button>
+            <button class="btn btn-primary btn-sm" id="adminDirectPostBtn" onclick="navigate('editor')">+ New Story</button>
           </div>
         </div>
 
         <!-- Tab bar -->
         <div class="tab-bar" id="articleDeskTabs">
-          <button class="tab-btn active" data-tab="all" onclick="switchArticleTab('all',this)">All Posts</button>
-          <button class="tab-btn" data-tab="pending_thana" onclick="switchArticleTab('pending_thana',this)">⏳ Pending Thana</button>
-          <button class="tab-btn" data-tab="pending_district" onclick="switchArticleTab('pending_district',this)">🔵 Pending District</button>
+          <button class="tab-btn active" data-tab="all" onclick="switchArticleTab('all',this)">All Stories</button>
+          <button class="tab-btn" data-tab="submitted" onclick="switchArticleTab('submitted',this)">⏳ Review (Submitted)</button>
           <button class="tab-btn" data-tab="published" onclick="switchArticleTab('published',this)">✅ Published</button>
           <button class="tab-btn" data-tab="draft" onclick="switchArticleTab('draft',this)">📋 Drafts</button>
-          <button class="tab-btn" data-tab="rejected" onclick="switchArticleTab('rejected',this)">❌ Rejected</button>
+          <button class="tab-btn" data-tab="archived" onclick="switchArticleTab('archived',this)">📁 Archived</button>
         </div>
 
         <div class="table-wrap">
@@ -339,19 +534,404 @@
             <thead>
               <tr>
                 <th>ID</th>
-                <th>Article Title</th>
+                <th>Headline</th>
                 <th>Author</th>
-                <th>Location</th>
-                <th>Category</th>
+                <th>Section</th>
                 <th>Status</th>
-                <th>Created</th>
+                <th>Updated</th>
                 <th>Actions</th>
               </tr>
             </thead>
             <tbody id="articleDeskBody">
-              <tr><td colspan="8" style="text-align:center; padding: 3rem; color: var(--text-muted);">Loading articles…</td></tr>
+              <tr><td colspan="7" style="text-align:center; padding: 3rem; color: var(--text-muted);">Loading stories…</td></tr>
             </tbody>
           </table>
+        </div>
+      </div>
+
+      <!-- ================================================
+        EDITORIAL PANEL
+      ================================================ -->
+      <div id="panel-editorial" class="panel">
+        <div class="page-header">
+          <div class="page-header-left">
+            <h1>⚡ Editorial Operations Desk</h1>
+            <p>Newsroom assignments, breaking news ticker control, and planning calendar.</p>
+          </div>
+          <div class="page-header-actions">
+            <button class="btn btn-primary btn-sm" onclick="openAssignmentModal()">+ New Assignment</button>
+          </div>
+        </div>
+
+        <div class="card mb-4" style="border-left: 4px solid var(--red);">
+          <div class="card-header">
+            <span class="card-title">🔥 Live Breaking News Ticker Control</span>
+            <span class="badge badge-red" id="breakingNewsBadge">OFFLINE</span>
+          </div>
+          <div class="card-body">
+            <div class="flex gap-3">
+              <input type="text" class="form-input flex-1" id="breakingNewsText" placeholder="Enter breaking news alert text (e.g. Special Bulletin: Flood alert issued for Sylhet division...)">
+              <button class="btn btn-danger" onclick="toggleBreakingNews()" id="breakingNewsToggleBtn">Activate Breaking News</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:1.75rem;">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">📌 Journalist Assignments</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Topic</th><th>Reporter</th><th>Priority</th><th>Status</th></tr>
+                </thead>
+                <tbody id="assignmentsBody">
+                  <tr><td colspan="4" style="text-align:center; padding:2rem; color:var(--text-muted);">Loading assignments...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">📅 Editorial Planning Calendar</span>
+            </div>
+            <div id="planningCalendarList" style="display:flex; flex-direction:column; gap:0.75rem;">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================
+        MEDIA PANEL
+      ================================================ -->
+      <div id="panel-media" class="panel">
+        <div class="page-header">
+          <div class="page-header-left">
+            <h1>🖼️ Digital Asset Manager (DAM)</h1>
+            <p>Centralized newsroom library for photos, videos, and press documents.</p>
+          </div>
+          <div class="page-header-actions">
+            <label class="btn btn-primary btn-sm" style="cursor:pointer;">
+              📤 Upload Media Asset
+              <input type="file" id="mediaUploadInput" accept="image/*,video/*,application/pdf" style="display:none;" onchange="handleMediaUpload(event)">
+            </label>
+          </div>
+        </div>
+
+        <div class="filter-bar mb-3">
+          <button class="filter-chip active" onclick="filterMedia('all', this)">All Assets</button>
+          <button class="filter-chip" onclick="filterMedia('images', this)">Images</button>
+          <button class="filter-chip" onclick="filterMedia('documents', this)">Documents</button>
+        </div>
+
+        <div id="mediaGrid" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap:1.25rem;">
+          <!-- Rendered via JS -->
+        </div>
+      </div>
+
+      <!-- ================================================
+        COLLECTIONS PANEL
+      ================================================ -->
+      <div id="panel-collections" class="panel">
+        <div class="page-header">
+          <div class="page-header-left">
+            <h1>📚 Story Collections & Curated Packages</h1>
+            <p>Group stories into featured lead packages, breaking news bundles, and special editions.</p>
+          </div>
+          <div class="page-header-actions">
+            <button class="btn btn-primary btn-sm" onclick="openCollectionModal()">+ Create Collection</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Collection Name</th><th>Slug</th><th>Stories</th><th>Status</th><th>Updated</th><th>Action</th></tr>
+            </thead>
+            <tbody id="collectionsBody">
+              <tr><td colspan="6" style="text-align:center; padding:2rem; color:var(--text-muted);">Loading collections...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ================================================
+        ANALYTICS PANEL
+      ================================================ -->
+      <div id="panel-analytics" class="panel">
+        <div class="page-header">
+          <div class="page-header-left">
+            <h1>📈 Real-Time Newsroom Analytics</h1>
+            <p>Audience readership, traffic velocity, and regional Bangladesh engagement.</p>
+          </div>
+        </div>
+
+        <div class="stats-grid mb-4">
+          <div class="stat-card blue">
+            <div class="stat-card-label">Total Page Views</div>
+            <div class="stat-card-value">148,920</div>
+            <div class="stat-card-trend">↑ 14% this week</div>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-card-label">Unique Readers</div>
+            <div class="stat-card-value">92,410</div>
+            <div class="stat-card-trend">↑ 8% from last week</div>
+          </div>
+          <div class="stat-card purple">
+            <div class="stat-card-label">Avg. Read Duration</div>
+            <div class="stat-card-value">3m 42s</div>
+            <div class="stat-card-trend">High story engagement</div>
+          </div>
+          <div class="stat-card amber">
+            <div class="stat-card-label">Social Shares</div>
+            <div class="stat-card-value">14,280</div>
+            <div class="stat-card-trend">Viral momentum</div>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.75rem;">
+          <div class="card">
+            <div class="card-header"><span class="card-title">📊 Traffic Origins</span></div>
+            <div class="card-body">
+              <div class="mb-3">
+                <div class="flex-between mb-1" style="font-size:0.85rem;"><span>Direct Web Access</span><strong>42%</strong></div>
+                <div style="background:var(--bg-elevated); height:8px; border-radius:4px; overflow:hidden;"><div style="width:42%; background:var(--blue); height:100%;"></div></div>
+              </div>
+              <div class="mb-3">
+                <div class="flex-between mb-1" style="font-size:0.85rem;"><span>Social Media (Facebook/X/WhatsApp)</span><strong>35%</strong></div>
+                <div style="background:var(--bg-elevated); height:8px; border-radius:4px; overflow:hidden;"><div style="width:35%; background:var(--purple); height:100%;"></div></div>
+              </div>
+              <div class="mb-3">
+                <div class="flex-between mb-1" style="font-size:0.85rem;"><span>Search Engines (Google News)</span><strong>18%</strong></div>
+                <div style="background:var(--bg-elevated); height:8px; border-radius:4px; overflow:hidden;"><div style="width:18%; background:var(--green); height:100%;"></div></div>
+              </div>
+              <div class="mb-3">
+                <div class="flex-between mb-1" style="font-size:0.85rem;"><span>Referrals & Aggregators</span><strong>5%</strong></div>
+                <div style="background:var(--bg-elevated); height:8px; border-radius:4px; overflow:hidden;"><div style="width:5%; background:var(--amber); height:100%;"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><span class="card-title">🗺️ Regional Division Readership</span></div>
+            <div class="card-body">
+              <div class="mb-3">
+                <div class="flex-between mb-1" style="font-size:0.85rem;"><span>Dhaka Division</span><strong>46%</strong></div>
+                <div style="background:var(--bg-elevated); height:8px; border-radius:4px; overflow:hidden;"><div style="width:46%; background:var(--teal); height:100%;"></div></div>
+              </div>
+              <div class="mb-3">
+                <div class="flex-between mb-1" style="font-size:0.85rem;"><span>Chittagong Division</span><strong>22%</strong></div>
+                <div style="background:var(--bg-elevated); height:8px; border-radius:4px; overflow:hidden;"><div style="width:22%; background:var(--blue); height:100%;"></div></div>
+              </div>
+              <div class="mb-3">
+                <div class="flex-between mb-1" style="font-size:0.85rem;"><span>Sylhet Division</span><strong>16%</strong></div>
+                <div style="background:var(--bg-elevated); height:8px; border-radius:4px; overflow:hidden;"><div style="width:16%; background:var(--amber); height:100%;"></div></div>
+              </div>
+              <div class="mb-3">
+                <div class="flex-between mb-1" style="font-size:0.85rem;"><span>Rajshahi & Khulna</span><strong>16%</strong></div>
+                <div style="background:var(--bg-elevated); height:8px; border-radius:4px; overflow:hidden;"><div style="width:16%; background:var(--purple); height:100%;"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================
+        TAGS PANEL
+      ================================================ -->
+      <div id="panel-tags" class="panel">
+        <div class="page-header">
+          <div class="page-header-left">
+            <h1>🏷️ Entity Tags & Topics</h1>
+            <p>Manage article topics, entity tags, and taxonomy keywords.</p>
+          </div>
+          <div class="page-header-actions">
+            <button class="btn btn-primary btn-sm" onclick="openTagModal()">+ Create Tag</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Tag Name</th><th>Slug</th><th>Tagged Articles</th><th>Action</th></tr>
+            </thead>
+            <tbody id="tagsBody">
+              <tr><td colspan="4" style="text-align:center; padding:2rem; color:var(--text-muted);">Loading tags...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ================================================
+        SEO PANEL
+      ================================================ -->
+      <div id="panel-seo" class="panel">
+        <div class="page-header">
+          <div class="page-header-left">
+            <h1>🔎 Global Newsroom SEO Console</h1>
+            <p>Search indexing configuration, OpenGraph defaults, and Google News sitemaps.</p>
+          </div>
+          <div class="page-header-actions">
+            <button class="btn btn-success btn-sm" onclick="saveSeoSettings()">💾 Save SEO Settings</button>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:1.75rem;">
+          <div class="card">
+            <div class="card-header"><span class="card-title">🌐 Global Search Metadata</span></div>
+            <div class="card-body">
+              <div class="form-group">
+                <label class="form-label">Default Meta Title Template</label>
+                <input type="text" id="seoGlobalTitle" class="form-input" value="Jonobarta — Bangladesh Hyperlocal News Desk">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Global Meta Description</label>
+                <textarea id="seoGlobalDesc" class="form-textarea" rows="3">Bangladesh's leading hyperlocal newsroom platform delivering ground reportage from every Thana and District.</textarea>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Default Social OpenGraph Banner URL</label>
+                <input type="text" id="seoOgImage" class="form-input" value="http://localhost:8080/static/og-banner.png">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Official X / Twitter Handle</label>
+                <input type="text" id="seoTwitter" class="form-input" value="@JonobartaNewsBD">
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><span class="card-title">🤖 News Sitemap & Indexing</span></div>
+            <div class="card-body">
+              <div class="mb-3">
+                <label class="form-label">Google News Sitemap File</label>
+                <div class="flex-between p-3" style="background:var(--bg-elevated); border-radius:var(--r-md);">
+                  <span><code>/sitemap-news.xml</code></span>
+                  <span class="badge badge-green">LIVE & AUTOMATED</span>
+                </div>
+              </div>
+              <div class="mb-3">
+                <button class="btn btn-outline btn-full" onclick="triggerSitemapPing()">🔄 Re-generate Sitemap & Ping Google</button>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Robots.txt Rules</label>
+                <textarea id="seoRobots" class="form-textarea" rows="5" style="font-family:'JetBrains Mono',monospace; font-size:0.8rem;">User-agent: *
+Allow: /
+Disallow: /admin/
+Sitemap: http://localhost:8080/sitemap.xml</textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================
+        ADVERTISEMENTS PANEL
+      ================================================ -->
+      <div id="panel-ads" class="panel">
+        <div class="page-header">
+          <div class="page-header-left">
+            <h1>💰 Advertisements & Monetization Engine</h1>
+            <p>Manage ad slot inventory, Google AdSense tags, and sponsor placement campaigns.</p>
+          </div>
+          <div class="page-header-actions">
+            <button class="btn btn-primary btn-sm" onclick="openAdSlotModal()">+ Add Placement</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Slot Name</th><th>Placement</th><th>Format</th><th>Provider</th><th>Status</th><th>Monthly Est.</th><th>Action</th></tr>
+            </thead>
+            <tbody id="adsBody">
+              <tr><td colspan="7" style="text-align:center; padding:2rem; color:var(--text-muted);">Loading ad placements...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ================================================
+        AUTHORS PANEL
+      ================================================ -->
+      <div id="panel-authors" class="panel">
+        <div class="page-header">
+          <div class="page-header-left">
+            <h1>✍️ Newsroom Authors Directory</h1>
+            <p>Author profiles, credentials, assigned desks, and social links.</p>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap:1.5rem;" id="authorsGrid">
+          <!-- Rendered via JS -->
+        </div>
+      </div>
+
+      <!-- ================================================
+        SETTINGS PANEL
+      ================================================ -->
+      <div id="panel-settings" class="panel">
+        <div class="page-header">
+          <div class="page-header-left">
+            <h1>⚙️ System & Platform Settings</h1>
+            <p>Configure newsroom parameters, caching, points system, and database connection.</p>
+          </div>
+          <div class="page-header-actions">
+            <button class="btn btn-primary btn-sm" onclick="saveSystemSettings()">💾 Save Preferences</button>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:1.75rem;">
+          <div class="card">
+            <div class="card-header"><span class="card-title">🏢 Newsroom Parameters</span></div>
+            <div class="card-body">
+              <div class="form-group">
+                <label class="form-label">Platform Name</label>
+                <input type="text" id="setSiteName" class="form-input" value="Jonobarta Newsroom">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Tagline</label>
+                <input type="text" id="setTagline" class="form-input" value="Bangladesh Hyperlocal Editorial Control Platform">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Gamification Reward (Points per Story Published)</label>
+                <input type="number" id="setRewardPoints" class="form-input" value="50">
+              </div>
+              <div class="form-group flex-between p-3" style="background:var(--bg-elevated); border-radius:var(--r-md);">
+                <div>
+                  <div style="font-weight:700;">Maintenance Mode</div>
+                  <div style="font-size:0.75rem; color:var(--text-muted);">Disable public portal access during system maintenance</div>
+                </div>
+                <input type="checkbox" id="setMaintenance" style="width:20px; height:20px; cursor:pointer;">
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><span class="card-title">⚡ Engine & Infrastructure</span></div>
+            <div class="card-body">
+              <div class="mb-3 flex-between p-3" style="background:var(--bg-elevated); border-radius:var(--r-md);">
+                <div>
+                  <div style="font-weight:700;">PostgreSQL Master Database</div>
+                  <div style="font-size:0.75rem; color:var(--green);">Connected (Host: 127.0.0.1:5432)</div>
+                </div>
+                <span class="badge badge-green">LIVE DB</span>
+              </div>
+              <div class="mb-3 flex-between p-3" style="background:var(--bg-elevated); border-radius:var(--r-md);">
+                <div>
+                  <div style="font-weight:700;">Redis Cache Layer</div>
+                  <div style="font-size:0.75rem; color:var(--blue);">Key-Value In-Memory Storage</div>
+                </div>
+                <button class="btn btn-danger btn-sm" onclick="flushCache()">Flush Cache</button>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Master API Token Secret</label>
+                <input type="text" readonly class="form-input" value="jb_live_sk_948172640192837461928374" style="font-family:'JetBrains Mono',monospace; font-size:0.8rem;">
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -374,58 +954,28 @@
 
         <!-- Pipeline Kanban -->
         <div class="pipeline-wrap" id="applicationsPipeline">
-          <!-- Pending Thana -->
           <div class="pipeline-col" id="col-pending_thana">
-            <div class="pipeline-col-header">
-              <div class="pipeline-col-dot" style="background: var(--amber);"></div>
-              <span class="pipeline-col-title">Pending Thana</span>
-              <span class="pipeline-col-count" id="count-pending_thana">0</span>
-            </div>
+            <div class="pipeline-col-header"><div class="pipeline-col-dot" style="background: var(--amber);"></div><span class="pipeline-col-title">Pending Thana</span><span class="pipeline-col-count" id="count-pending_thana">0</span></div>
             <div class="pipeline-col-body" id="apps-pending_thana"></div>
           </div>
-          <!-- Pending District -->
           <div class="pipeline-col" id="col-pending_district">
-            <div class="pipeline-col-header">
-              <div class="pipeline-col-dot" style="background: var(--blue);"></div>
-              <span class="pipeline-col-title">Pending District</span>
-              <span class="pipeline-col-count" id="count-pending_district">0</span>
-            </div>
+            <div class="pipeline-col-header"><div class="pipeline-col-dot" style="background: var(--blue);"></div><span class="pipeline-col-title">Pending District</span><span class="pipeline-col-count" id="count-pending_district">0</span></div>
             <div class="pipeline-col-body" id="apps-pending_district"></div>
           </div>
-          <!-- Pending Division -->
           <div class="pipeline-col" id="col-pending_division">
-            <div class="pipeline-col-header">
-              <div class="pipeline-col-dot" style="background: var(--purple);"></div>
-              <span class="pipeline-col-title">Pending Division</span>
-              <span class="pipeline-col-count" id="count-pending_division">0</span>
-            </div>
+            <div class="pipeline-col-header"><div class="pipeline-col-dot" style="background: var(--purple);"></div><span class="pipeline-col-title">Pending Division</span><span class="pipeline-col-count" id="count-pending_division">0</span></div>
             <div class="pipeline-col-body" id="apps-pending_division"></div>
           </div>
-          <!-- Pending Admin -->
           <div class="pipeline-col" id="col-pending_admin">
-            <div class="pipeline-col-header">
-              <div class="pipeline-col-dot" style="background: var(--teal);"></div>
-              <span class="pipeline-col-title">Pending Admin</span>
-              <span class="pipeline-col-count" id="count-pending_admin">0</span>
-            </div>
+            <div class="pipeline-col-header"><div class="pipeline-col-dot" style="background: var(--teal);"></div><span class="pipeline-col-title">Pending Admin</span><span class="pipeline-col-count" id="count-pending_admin">0</span></div>
             <div class="pipeline-col-body" id="apps-pending_admin"></div>
           </div>
-          <!-- Approved -->
           <div class="pipeline-col" id="col-approved">
-            <div class="pipeline-col-header">
-              <div class="pipeline-col-dot" style="background: var(--green);"></div>
-              <span class="pipeline-col-title">✅ Approved</span>
-              <span class="pipeline-col-count" id="count-approved">0</span>
-            </div>
+            <div class="pipeline-col-header"><div class="pipeline-col-dot" style="background: var(--green);"></div><span class="pipeline-col-title">✅ Approved</span><span class="pipeline-col-count" id="count-approved">0</span></div>
             <div class="pipeline-col-body" id="apps-approved"></div>
           </div>
-          <!-- Rejected -->
           <div class="pipeline-col" id="col-rejected-apps">
-            <div class="pipeline-col-header">
-              <div class="pipeline-col-dot" style="background: var(--red);"></div>
-              <span class="pipeline-col-title">❌ Rejected</span>
-              <span class="pipeline-col-count" id="count-rejected-apps">0</span>
-            </div>
+            <div class="pipeline-col-header"><div class="pipeline-col-dot" style="background: var(--red);"></div><span class="pipeline-col-title">❌ Rejected</span><span class="pipeline-col-count" id="count-rejected-apps">0</span></div>
             <div class="pipeline-col-body" id="apps-rejected"></div>
           </div>
         </div>
@@ -437,7 +987,7 @@
       <div id="panel-users" class="panel">
         <div class="page-header">
           <div class="page-header-left">
-            <h1>User Management</h1>
+            <h1>Users & Roles</h1>
             <p>Full CRUD control for all system users.</p>
           </div>
           <div class="page-header-actions">
@@ -478,12 +1028,12 @@
       </div>
 
       <!-- ================================================
-        7. CATEGORIES & LOCATIONS TAXONOMY
+        7. SECTIONS & LOCATIONS TAXONOMY
       ================================================ -->
       <div id="panel-taxonomy" class="panel">
         <div class="page-header">
           <div class="page-header-left">
-            <h1>Categories & Locations</h1>
+            <h1>Sections & Locations</h1>
             <p>Manage news taxonomy and administrative location hierarchy.</p>
           </div>
         </div>
@@ -492,8 +1042,8 @@
           <!-- CATEGORIES -->
           <div>
             <div class="flex-between mb-3">
-              <h2 style="font-family:'Outfit',sans-serif; font-size:1.1rem; font-weight:800; color:var(--text-heading);">🏷️ News Categories</h2>
-              <button class="btn btn-primary btn-sm" onclick="openCategoryModal()">+ Add Category</button>
+              <h2 style="font-family:'Outfit',sans-serif; font-size:1.1rem; font-weight:800; color:var(--text-heading);">🏷️ News Sections</h2>
+              <button class="btn btn-primary btn-sm" onclick="openCategoryModal()">+ Add Section</button>
             </div>
 
             <div class="table-wrap">
@@ -501,7 +1051,7 @@
                 <thead>
                   <tr>
                     <th>Icon</th>
-                    <th>Category</th>
+                    <th>Section</th>
                     <th>Slug</th>
                     <th>Description</th>
                     <th>Action</th>
@@ -554,14 +1104,13 @@
         </div>
 
         <div style="display: grid; grid-template-columns: 1fr 380px; gap: 1.75rem;">
-          <!-- Full leaderboard table -->
           <div>
             <div class="table-wrap">
               <table>
                 <thead>
                   <tr>
                     <th>Rank</th>
-                    <th>Journalist</th>
+                    <th>Author</th>
                     <th>Location</th>
                     <th>Points</th>
                     <th>Progress</th>
@@ -573,8 +1122,6 @@
               </table>
             </div>
           </div>
-
-          <!-- Top 3 podium sidebar -->
           <div>
             <div class="card">
               <div class="card-header">
@@ -596,7 +1143,7 @@
             <h2 id="profileName">User Name</h2>
             <p id="profileEmail">user@email.com</p>
             <div style="margin-top: 0.5rem; display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
-              <span class="badge" id="profileRoleBadge">Journalist</span>
+              <span class="badge" id="profileRoleBadge">Author</span>
               <span class="badge badge-gray" id="profileLocationBadge">—</span>
             </div>
           </div>
@@ -608,7 +1155,7 @@
 
         <div class="stats-grid" style="grid-template-columns: repeat(4, 1fr);">
           <div class="stat-card blue">
-            <div class="stat-card-label">Total Articles</div>
+            <div class="stat-card-label">Total Stories</div>
             <div class="stat-card-value" id="profTotalArts">0</div>
           </div>
           <div class="stat-card green">
@@ -633,7 +1180,7 @@
             <div class="empty-state">
               <div class="empty-state-icon">🌟</div>
               <h3>No transactions yet</h3>
-              <p>Points will appear here when your articles get published.</p>
+              <p>Points will appear here when your stories get published.</p>
             </div>
           </div>
         </div>
@@ -673,14 +1220,14 @@
 <div class="modal-backdrop" id="categoryModal" onclick="closeModal('categoryModal')">
   <div class="modal" onclick="event.stopPropagation()">
     <div class="modal-header">
-      <span class="modal-title">🏷️ Add New Category</span>
+      <span class="modal-title">🏷️ Add New Section</span>
       <button class="modal-close" onclick="closeModal('categoryModal')">✕</button>
     </div>
     <div class="modal-body">
       <form id="categoryForm" onsubmit="submitCategory(event)">
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label">Category Name</label>
+            <label class="form-label">Section Name</label>
             <input type="text" id="catName" class="form-input" placeholder="e.g. Science & Innovation" required>
           </div>
           <div class="form-group">
@@ -698,7 +1245,7 @@
             <input type="text" id="catDesc" class="form-input" placeholder="Brief description…">
           </div>
         </div>
-        <button type="submit" class="btn btn-primary btn-full">Create Category</button>
+        <button type="submit" class="btn btn-primary btn-full">Create Section</button>
       </form>
     </div>
   </div>
@@ -830,7 +1377,7 @@
 <div class="modal-backdrop" id="rejectArticleModal" onclick="closeModal('rejectArticleModal')">
   <div class="modal" onclick="event.stopPropagation()">
     <div class="modal-header">
-      <span class="modal-title">❌ Reject Article</span>
+      <span class="modal-title">❌ Reject Story</span>
       <button class="modal-close" onclick="closeModal('rejectArticleModal')">✕</button>
     </div>
     <div class="modal-body">
@@ -846,6 +1393,100 @@
   </div>
 </div>
 
+<!-- ADVANCED IMAGE MANIPULATION MODAL -->
+<div id="imageCropModal" class="modal-overlay" style="display:none;" onclick="if(event.target===this) closeImageModal()">
+  <div class="modal-card" style="max-width:620px;">
+    <div class="modal-header">
+      <h3 style="margin:0; font-size:1.25rem; font-weight:700; display:flex; align-items:center; gap:0.5rem;">
+        🖼️ Image Upload & Photoshop-Style Manipulation
+      </h3>
+      <button type="button" class="modal-close" onclick="closeImageModal()">✕</button>
+    </div>
+    <div class="modal-body" style="padding:1.5rem; max-height:75vh; overflow-y:auto;">
+      
+      <!-- Image Source Selection -->
+      <div class="form-group mb-3">
+        <label class="form-label" style="font-weight:700;">1. Select Image File or Enter URL:</label>
+        <input type="file" id="modalImageInput" accept="image/*" class="form-input" style="margin-bottom:0.5rem;" onchange="handleModalImageSelect(event)">
+        <input type="text" id="modalImageUrlInput" class="form-input" placeholder="Or paste image URL (https://...)" oninput="handleModalUrlInput(this.value)">
+      </div>
+
+      <!-- Live Preview Box -->
+      <div id="imageCropPreviewContainer" style="display:none; margin-bottom:1.25rem; text-align:center; background:#1e293b; padding:1.25rem; border-radius:var(--r-md); border:1px solid var(--border);">
+        <img id="modalImagePreview" style="max-width:100%; max-height:240px; object-fit:cover; border-radius:var(--r-sm); transition:all 0.2s ease; margin:0 auto;">
+      </div>
+
+      <!-- Text Wrapping & Photoshop Position -->
+      <div class="form-group mb-3">
+        <label class="form-label" style="font-weight:700;">2. Text Wrap & Position (Word / Photoshop Style):</label>
+        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:0.5rem;" id="wrapModeGroup">
+          <button type="button" class="btn btn-outline btn-sm wrap-btn active" onclick="setWrapMode('break', this)">Break (Top/Bottom)</button>
+          <button type="button" class="btn btn-outline btn-sm wrap-btn" onclick="setWrapMode('left', this)">Wrap Text Left ⇇</button>
+          <button type="button" class="btn btn-outline btn-sm wrap-btn" onclick="setWrapMode('right', this)">Wrap Text Right ⇉</button>
+          <button type="button" class="btn btn-outline btn-sm wrap-btn" onclick="setWrapMode('inline', this)">Inline with Text ↔</button>
+          <button type="button" class="btn btn-outline btn-sm wrap-btn" onclick="setWrapMode('behind', this)">Behind Text (Watermark)</button>
+        </div>
+      </div>
+
+      <!-- Manual Width Slider & Size Presets -->
+      <div class="form-group mb-3">
+        <label class="form-label" style="font-weight:700;">3. Manual Sizing & Width Adjustment:</label>
+        <div style="display:flex; align-items:center; gap:1rem; margin-bottom:0.5rem;">
+          <input type="range" id="modalWidthSlider" min="100" max="800" value="600" style="flex:1;" oninput="updateImageWidthFromSlider(this.value)">
+          <span id="widthSliderVal" style="font-weight:700; width:60px;">600px</span>
+        </div>
+        <div style="display:flex; gap:0.5rem;">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="setWidthPreset('25%')">Small (25%)</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="setWidthPreset('50%')">Medium (50%)</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="setWidthPreset('75%')">Large (75%)</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="setWidthPreset('100%')">Full Width (100%)</button>
+        </div>
+      </div>
+
+      <!-- Aspect Ratio Presets -->
+      <div class="form-group mb-3">
+        <label class="form-label" style="font-weight:700;">4. Aspect Ratio Crop Preset:</label>
+        <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:0.5rem;" id="aspectRatioGroup">
+          <button type="button" class="btn btn-outline btn-sm aspect-btn active" onclick="setAspectRatio('16/9', this)">16:9 Widescreen</button>
+          <button type="button" class="btn btn-outline btn-sm aspect-btn" onclick="setAspectRatio('4/3', this)">4:3 News</button>
+          <button type="button" class="btn btn-outline btn-sm aspect-btn" onclick="setAspectRatio('1/1', this)">1:1 Square</button>
+          <button type="button" class="btn btn-outline btn-sm aspect-btn" onclick="setAspectRatio('21/9', this)">21:9 Banner</button>
+          <button type="button" class="btn btn-outline btn-sm aspect-btn" onclick="setAspectRatio('auto', this)">Original</button>
+        </div>
+      </div>
+
+      <!-- Shading, Borders & Effects -->
+      <div class="form-group mb-3">
+        <label class="form-label" style="font-weight:700;">5. Shading, Borders & Effects:</label>
+        <div style="display:flex; gap:0.5rem;">
+          <select id="modalImageBorder" class="form-select" style="flex:1;">
+            <option value="8px">Border: Smooth Rounded (8px)</option>
+            <option value="0px">Border: Sharp Square (0px)</option>
+            <option value="20px">Border: Extra Curved (20px)</option>
+            <option value="50%">Border: Circular (50%)</option>
+          </select>
+          <select id="modalImageShadow" class="form-select" style="flex:1;">
+            <option value="soft">Shadow: Soft Drop Shadow</option>
+            <option value="none">Shadow: None</option>
+            <option value="3d">Shadow: Deep 3D Shadow</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Image Caption -->
+      <div class="form-group">
+        <label class="form-label" style="font-weight:700;">6. Image Caption (বাংলা বা ইংরেজি ক্যাপশন):</label>
+        <input type="text" id="modalImageCaption" class="form-input" placeholder="সংবাদ ছবির বিস্তারিত বিবরণী বা ক্যাপশন...">
+      </div>
+
+    </div>
+    <div class="modal-footer" style="padding:1rem 1.5rem; display:flex; justify-content:flex-end; gap:0.5rem; background:var(--bg-elevated); border-top:1px solid var(--border);">
+      <button type="button" class="btn btn-ghost" onclick="closeImageModal()">Cancel</button>
+      <button type="button" class="btn btn-primary" id="insertImageSubmitBtn" onclick="submitInsertImage()">Insert Into Article</button>
+    </div>
+  </div>
+</div>
+
 <!-- ============================================================
   MOBILE SIDEBAR OVERLAY
 ============================================================ -->
@@ -854,7 +1495,9 @@
 <!-- ============================================================
   SCRIPTS
 ============================================================ -->
-<script src="https://cdn.ckeditor.com/ckeditor5/41.4.2/decoupled-document/ckeditor.js"></script>
-<script src="/js/app.js"></script>
+<!-- CKEditor 5 Decoupled Document Editor -->
+<script src="https://cdn.ckeditor.com/ckeditor5/39.0.2/decoupled-document/ckeditor.js"></script>
+
+<script src="/js/app.js?v=21"></script>
 </body>
 </html>
