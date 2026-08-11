@@ -105,6 +105,17 @@ function escHtml(s) {
   return d.innerHTML;
 }
 
+function normalizeMediaUrl(url) {
+  if (!url) return '';
+  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) {
+    return url;
+  }
+  if (url.startsWith('/')) {
+    return `${window.location.origin}${url}`;
+  }
+  return url;
+}
+
 function relTime(dateStr) {
   const diff = Date.now() - new Date(dateStr).getTime();
   const min = Math.floor(diff / 60000);
@@ -2150,13 +2161,9 @@ async function submitInsertImage() {
     try {
       const res = await ApiClient.uploadFile(_selectedImageFile);
       imgUrl = res.url || (res.file ? res.file.url : '');
-    } catch (_) {
-      // Offline fallback: Use Base64 data URL directly so upload NEVER FAILS
-      imgUrl = await new Promise((resolve) => {
-        const r = new FileReader();
-        r.onload = (e) => resolve(e.target.result);
-        r.readAsDataURL(_selectedImageFile);
-      });
+    } catch (err) {
+      Toast.error('Image upload failed', err.message || 'The file could not be saved to storage.');
+      return;
     }
   }
 
@@ -2165,9 +2172,7 @@ async function submitInsertImage() {
     return;
   }
 
-  if (imgUrl.startsWith('/uploads/')) {
-    imgUrl = 'http://localhost:8080' + imgUrl;
-  }
+  imgUrl = normalizeMediaUrl(imgUrl);
 
   const btn = document.getElementById('insertImageSubmitBtn');
   btn.disabled = true;
@@ -2257,7 +2262,7 @@ async function handleThumbnailFileSelect(e) {
 
   try {
     const res = await ApiClient.uploadFile(file);
-    const imgUrl = res.url || (res.file ? res.file.url : '');
+    const imgUrl = normalizeMediaUrl(res.url || (res.file ? res.file.url : ''));
     document.getElementById('editorThumbnail').value = imgUrl;
 
     const prevWrap = document.getElementById('thumbPreviewWrap');

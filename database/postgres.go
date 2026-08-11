@@ -184,27 +184,8 @@ func runMigrations(db *sql.DB) error {
 }
 
 func seedInitialData(db *sql.DB) error {
-	// Seed Categories
-	var catCount int
-	_ = db.QueryRow("SELECT COUNT(*) FROM categories").Scan(&catCount)
-	if catCount == 0 {
-		log.Println("[PostgreSQL] Seeding default news categories...")
-		defaultCats := []struct {
-			name, slug, icon, desc string
-		}{
-			{"জাতীয় (National)", "national", "🔴", "বাংলাদেশের জাতীয় খবর ও সর্বশেষ আপডেট।"},
-			{"রাজনীতি (Politics)", "politics", "🏛️", "সরকারি নীতি, সংসদীয় সংবাদ ও রাজনৈতিক আপডেট।"},
-			{"অর্থনীতি (Economy)", "economy", "📈", "বাণিজ্য, ব্যবসা, ব্যাংকিং ও বাজার পরিস্থিতি।"},
-			{"তথ্যপ্রযুক্তি (Tech)", "technology", "💻", "ডিজিটাল বাংলাদেশ, আইটি অবকাঠামো ও উদ্ভাবন।"},
-			{"খেলাধুলা (Sports)", "sports", "⚽", "ক্রিকেট, ফুটবল ও আন্তর্জাতিক ক্রীড়া সংবাদ।"},
-			{"সারাদেশ (District)", "district", "📍", "দেশের ৬৪ জেলা ও সকল থানার মাঠপর্যায়ের খবর।"},
-			{"বিনোদন (Culture)", "entertainment", "🎬", "চলচ্চিত্র, নাটক, সাহিত্য ও বিনোদন জগত।"},
-		}
-		for _, c := range defaultCats {
-			_, _ = db.Exec("INSERT INTO categories (name, slug, icon, description) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING",
-				c.name, c.slug, c.icon, c.desc)
-		}
-	}
+	// Categories are intentionally left empty until an admin creates them via the API/UI.
+	// This prevents the system from shipping with a fixed section list that users cannot customize.
 	var locCount int
 	err := db.QueryRow("SELECT COUNT(*) FROM locations").Scan(&locCount)
 	if err != nil {
